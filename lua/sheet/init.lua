@@ -19,9 +19,12 @@ local function topic(name)
   return t
 end
 
-local config = { layout = "float", side = "right", width = 48, blend = 16, color = true, cards = true }
+local config = { layout = "float", side = "right", width = 48, blend = 16, color = true, cards = true, max_cards = 3 }
 function M.setup(opts)
-  config = vim.tbl_extend("force", config, opts or {})
+  local next_config = vim.tbl_extend("force", config, opts or {})
+  local n = next_config.max_cards
+  assert(type(n) == "number" and n >= 1 and n % 1 == 0, "sheet: max_cards must be a positive integer")
+  config = next_config
   assert(config.side == "left" or config.side == "right", "sheet: invalid side")
   assert(config.layout == "float" or config.layout == "sidebar", "sheet: invalid layout")
 end
@@ -77,7 +80,7 @@ local function languages()
 end
 
 -- Return preview cards, a status message and replacements for the last token.
-function M.lookup(query, selection)
+function M.lookup(query, selection, page)
   local available = languages()
   local lang, rest = query:lower():match("^%s*(%S+)%s*(.*)$")
   local name = manifest[lang]
@@ -162,9 +165,15 @@ function M.lookup(query, selection)
     end
     if #choices == 0 then suggest(t.rows,"",start) end
   end
-  local note = #hits > 3 and ("Showing 3 of "..#hits) or ""
+  local size = config.max_cards
+  local pages = math.max(1,math.ceil(#hits/size))
+  local current = ((page or 1)-1)%pages+1
+  local first = (current-1)*size
+  local visible = {}
+  for j=first+1,math.min(first+size,#hits) do visible[#visible+1] = hits[j] end
+  local note = pages > 1 and ("  %d/%d   ·   Ctrl ← / →"):format(current,pages) or ""
   if #missing > 0 then note = note.."  Unknown: "..table.concat(missing,", ") end
-  return {hits[1],hits[2],hits[3]},note,choices
+  return visible,note,choices,current
 end
 
 -- Reuse the two existing windows. Only two range marks per card.
@@ -176,11 +185,15 @@ local function palette()
     api.nvim_set_hl(0,"Sheet"..name,attrs)
   end
   hl("Dock",{bg="NONE"})
-  hl("Card",{bg=dark and "#121C28" or "#EDF2F7",ctermbg=235})
-  hl("Heading",{bold=true,fg=dark and "#79DECE" or "#11675E",
-    bg=dark and "#1C3240" or "#D5EAE9",ctermfg=80,ctermbg=237})
-  hl("Search",{fg=dark and "#FFCC66" or "#794D00",
-    bg=dark and "#182330" or "#E1EAF4",bold=true})
+  hl("Panel",{bg=dark and "#090D14" or "#F8FAFD",fg=dark and "#E0E7F1" or "#20334C"})
+  hl("Card",{bg=dark and "#101722" or "#EDF2F7",ctermbg=235})
+  hl("Number",{fg=dark and "#79DFCA" or "#16675B",bold=true})
+  hl("Hint",{fg=dark and "#A5B5CC" or "#495A72"})
+  hl("Selected",{bg=dark and "#192C38" or "#D8EAF4",fg=dark and "#89E4D5" or "#104E48",bold=true})
+  hl("Heading",{bold=true,fg=dark and "#E4ECFF" or "#11675E",
+    bg=dark and "#1A2639" or "#D5EAE9",ctermfg=80,ctermbg=237})
+  hl("Search",{fg=dark and "#F2D598" or "#794D00",
+    bg=dark and "#131F30" or "#E1EAF4",bold=true})
 end
 
 local function decorate(buf,lines,heads)
@@ -189,6 +202,7 @@ local function decorate(buf,lines,heads)
     api.nvim_buf_set_extmark(buf,ns,row,0,{
       line_hl_group="SheetHeading",priority=150,
     })
+    api.nvim_buf_add_highlight(buf,ns,"SheetNumber",row,0,5)
     api.nvim_buf_set_extmark(buf,ns,row+1,0,{
       end_row=stop,end_col=0,hl_group="SheetCard",hl_eol=true,priority=50,
     })
@@ -205,7 +219,7 @@ local function style(w, prompt, floating)
     opt.winhighlight = "Normal:NormalFloat,FloatBorder:FloatBorder"
   else
     opt.winfixwidth = true
-    local base = prompt and config.cards and "SheetSearch" or "SheetDock"
+    local base = config.cards and (prompt and "SheetSearch" or "SheetPanel") or "SheetDock"
     opt.winhighlight = "Normal:"..base..",NormalNC:"..base..",WinSeparator:FloatBorder"
   end
 end
@@ -300,22 +314,28 @@ local function open(query)
   local function render()
     if active ~= s then return end
     local q = api.nvim_buf_get_lines(s.input,0,1,false)[1] or ""
-    if q ~= s.query then s.selected = 1; s.query = q end
-    local ok,cards,note,choices = pcall(M.lookup,q,s.selected)
+    if q ~= s.query then s.selected = 1; s.query = q; s.page = 1 end
+    local ok,cards,note,choices,current = pcall(M.lookup,q,s.selected,s.page)
+    s.page = current or 1
     if not ok then note,cards,choices = tostring(cards),{},{} end
     s.choices = choices
-    local lines,heads = {},{}
+    local lines,heads,hints = {},{},{}
     local styled = dock and config.cards
     for i,item in ipairs(choices) do
       lines[#lines+1] = (i == s.selected and "  › " or "    ")..item.label
     end
     if note ~= "" then lines[#lines+1] = note end
+    local linux = manifest and manifest[q:lower():match("^%s*(%S+)")] == "linux"
     for i,c in ipairs(cards) do
       if #lines > 0 then lines[#lines+1] = "" end
       heads[#heads+1] = #lines
       if styled then
-        lines[#lines+1] = ("  %02d   %s   ·   %s"):format(i,(q:match("%S+") or ""):upper(),c.name)
+        lines[#lines+1] = ("  %02d   %s    ·    %s"):format((s.page-1)*config.max_cards+i,c.name,(q:match("%S+") or ""):upper())
         for _,line in ipairs(vim.split(c.syntax:gsub("\n+$",""),"\n")) do
+          if linux and line:match("^# ") then
+            hints[#hints+1] = #lines
+            line = line:sub(3)
+          end
           lines[#lines+1] = "  "..line
         end
       else
@@ -329,15 +349,21 @@ local function open(query)
     colorize(s,q)
     api.nvim_buf_clear_namespace(s.output,ns,0,-1)
     for i in ipairs(choices) do
-      api.nvim_buf_add_highlight(s.output,ns,i == s.selected and "PmenuSel" or "Comment",i-1,0,-1)
+      api.nvim_buf_add_highlight(s.output,ns,i == s.selected and (styled and "SheetSelected" or "PmenuSel") or (styled and "SheetHint" or "Comment"),i-1,0,-1)
     end
     if styled then
       decorate(s.output,lines,heads)
+      for _,row in ipairs(hints) do
+        api.nvim_buf_set_extmark(s.output,ns,row,0,{
+          end_col=#lines[row+1],hl_group="SheetHint",priority=160,
+        })
+      end
     else
       for _,row in ipairs(heads) do api.nvim_buf_add_highlight(s.output,ns,"Title",row,0,-1) end
     end
     api.nvim_win_set_cursor(s.results,{1,0})
   end
+  s.render = render
   local function replace(text)
     api.nvim_buf_set_lines(s.input,0,-1,false,{text})
     api.nvim_win_set_cursor(s.prompt,{1,#text})
@@ -357,7 +383,10 @@ local function open(query)
   bind("<M-f>",function() M.toggle_layout("sidebar") end)
   bind("<M-c>",M.color)
   bind("<C-u>",function() replace("") end)
+  bind("<C-Right>",function() s.page = s.page+1; render() end)
+  bind("<C-Left>",function() s.page = s.page-1; render() end)
   local function move(delta)
+    s.page = 1
     if #s.choices == 0 then return end
     s.selected = (s.selected-1+delta)%#s.choices+1
     render()
@@ -391,6 +420,17 @@ local function open(query)
   end
   replace(query and query ~= "" and query or last)
   vim.cmd("startinsert!")
+end
+
+function M.limit(value)
+  if value ~= nil and value ~= "" then
+    M.setup({max_cards=assert(tonumber(value),"sheet: expected a positive integer")})
+    if active then
+      active.page = 1
+      active.render()
+    end
+  end
+  return config.max_cards
 end
 
 function M.focus()

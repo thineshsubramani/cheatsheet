@@ -22,3 +22,8 @@ local function shortcut(key,cmd)
 end
 shortcut("<M-f>","SheetToggleSidebar")
 shortcut("<M-m>","SheetToggleFloat")
+
+vim.api.nvim_create_user_command("SheetLimit",function(o)
+  local n = require("sheet").limit(o.args)
+  vim.notify(("Sheet · %d cards per page"):format(n))
+end,{nargs="?"})

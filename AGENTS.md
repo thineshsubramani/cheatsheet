@@ -18,4 +18,4 @@ Edit main.yaml and the YAML in topics/. The CLI consumes YAML directly. The inde
 
 ## Verification
 
-Use Python 3 with PyYAML. Run python3 export.py, python3 export.py --check and nvim --headless -u NONE -i NONE -n -l tests/nvim.lua from the repository root. Commit generated lua/sheet/data files with the YAML. Remove stale generated files when retiring a topic. Check syntax with the appropriate tools where possible. Never execute arbitrary catalog commands as tests. Preserve the three-card cap, explicit topic selection and toggle behavior. Test new nested operations and old aliases.
+Use Python 3 with PyYAML. Run python3 export.py, python3 export.py --check and nvim --headless -u NONE -i NONE -n -l tests/nvim.lua from the repository root. Commit generated lua/sheet/data files with the YAML. Remove stale generated files when retiring a topic. Check syntax with the appropriate tools where possible. Never execute arbitrary catalog commands as tests. Preserve the configurable page size (three by default), explicit topic selection and toggle behavior. Test new nested operations and old aliases.

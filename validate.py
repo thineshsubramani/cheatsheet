@@ -61,3 +61,9 @@ for name in coding:
         assert keys[key] is keys[key.replace(" ", "-")], (name, key)
     for level in range(1, 7):
         assert keys[f"l{level}"]["include"], name
+
+linux = index(load(topics["linux"]))
+for group in "net sys proc cpu mem io disk logs svc builtin triage".split():
+    for cmd in linux[group]["include"]:
+        assert linux[group + " " + cmd] is linux[cmd], (group, cmd)
+        assert linux[cmd]["syntax"].startswith("# "), cmd

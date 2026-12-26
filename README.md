@@ -48,13 +48,13 @@ The repository root is the plugin. It uses bundled JSON, with no CLI, service or
   main = "sheet",
   cmd = {
     "Sheet", "SheetFloat", "SheetRight", "SheetLeft", "SheetFocus",
-    "SheetToggleFloat", "SheetToggleSidebar", "SheetColor",
+    "SheetToggleFloat", "SheetToggleSidebar", "SheetColor", "SheetLimit",
   },
   keys = {
     { "<M-f>", "<cmd>SheetToggleSidebar<cr>", mode = { "n", "i" }, desc = "Sheet sidebar" },
     { "<M-m>", "<cmd>SheetToggleFloat<cr>", mode = { "n", "i" }, desc = "Sheet float" },
   },
-  opts = { layout = "sidebar", side = "right", width = 48, blend = 16, color = true },
+  opts = { layout = "sidebar", side = "right", width = 48, blend = 16, max_cards = 3, color = true },
 },
 ```
 
@@ -73,7 +73,7 @@ For native packages, clone into ~/.local/share/nvim/site/pack/local/start/cheats
 | Ctrl-U | Clear query |
 | Ctrl-D/B | Scroll results |
 
-Try `:Sheet go for cond struct`, `:Sheet rust borr`, `:Sheet bash loop`, or type `go map ` and select a verb. Use `go help` to list keys. Search ranks exact keys, prefixes, substrings and ordered character matches. A maximum of three distinct cards appears. Separate requests with commas to avoid matching a two-word operation. The CLI and plugin update independently.
+Try `:Sheet go for cond struct`, `:Sheet rust borr`, `:Sheet bash loop`, or type `go map ` and select a verb. Use `go help` to list keys. Search ranks exact keys, prefixes, substrings and ordered character matches. Results are paged, with three distinct cards per page by default. Separate requests with commas to avoid matching a two-word operation. The CLI and plugin update independently.
 
 Set layout to "sidebar" for a dock on startup. Width is capped at 46% of the editor. Floating windows use Neovim winblend (0 opaque, 100 fully blended). A real split cannot blend with editor text. It uses the terminal background, so transparency depends on your terminal and colorscheme. See [AGENTS.md](AGENTS.md) for authoring rules.
 
@@ -82,3 +82,21 @@ Both layout shortcuts work directly from the editor and keep your query when swi
 ### Sidebar appearance
 
 Sidebar cards use built-in Neovim highlights with one range for each snippet body. Set `cards = false` in plugin opts for the original transparent split. Float transparency uses `blend` independently. To retheme cards override SheetHeading, SheetCard or SheetSearch with nvim_set_hl. The editor tests include a headless timing comparison of both options.
+
+### Page size and Linux diagnostics
+
+Set `max_cards = 3` in opts for the startup default. Use `:SheetLimit 5` to change it for this session, or `:SheetLimit` to check it. Ctrl+Right and Ctrl+Left in the prompt cycle through pages. A new query starts on page one. Suggestion count is independent. The CLI prints complete groups.
+
+Use `sheet linux index` in a shell or `:Sheet linux index` in Neovim. Follow with a group or command. Each diagnostic card explains the symptom, flags and what to check. Group members can be requested directly, e.g. `linux net curl` or `linux curl`.
+
+| Group | Start with |
+| --- | --- |
+| triage | Load, queues, memory, I/O, sockets, logs |
+| net | ip, ss, curl, dig, ping, traceroute |
+| sys | uptime, vmstat, dmesg, uname, pressure, lscpu |
+| proc | pgrep, ps, pidstat, top, threads, lsof |
+| cpu / mem / io / disk | Per-core utilization, swap, disk latency, filesystem capacity |
+| logs / svc | Journal, kernel, service status |
+| builtin | Bash command resolution, read, descriptor limits, jobs, printf |
+
+Use `linux tools` for extra packages. Examples assume Linux and Bash. Adjust PID, service, host and path. Commands are displayed only. For deeper flag details see [mpstat](https://man7.org/linux/man-pages/man1/mpstat.1.html), [iostat](https://man7.org/linux/man-pages/man1/iostat.1.html), [dmesg](https://man7.org/linux/man-pages/man1/dmesg.1.html) and [curl](https://curl.se/docs/manpage.html).
