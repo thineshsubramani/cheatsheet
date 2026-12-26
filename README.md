@@ -78,3 +78,7 @@ Try `:Sheet go for cond struct`, `:Sheet rust borr`, `:Sheet bash loop`, or type
 Set layout to "sidebar" for a dock on startup. Width is capped at 46% of the editor. Floating windows use Neovim winblend (0 opaque, 100 fully blended). A real split cannot blend with editor text. It uses the terminal background, so transparency depends on your terminal and colorscheme. See [AGENTS.md](AGENTS.md) for authoring rules.
 
 Both layout shortcuts work directly from the editor and keep your query when switching. Color mode uses the syntax files available on your Neovim runtime path and your active theme. Enable syntax with `:syntax enable` if your configuration disables it. Missing syntax files leave plain snippet text. Set `color = false` to start without highlighting.
+
+### Sidebar appearance
+
+Sidebar cards use built-in Neovim highlights with one range for each snippet body. Set `cards = false` in plugin opts for the original transparent split. Float transparency uses `blend` independently. To retheme cards override SheetHeading, SheetCard or SheetSearch with nvim_set_hl. The editor tests include a headless timing comparison of both options.

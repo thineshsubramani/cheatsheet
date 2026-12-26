@@ -105,6 +105,7 @@ local ok, err = pcall(function()
   assert(vim.api.nvim_get_current_line()=="rust borrow")
   key("<M-m>")
   assert(vim.api.nvim_get_current_win()==win and #vim.api.nvim_list_wins()==1)
+  dofile("tests/sidebar.lua")
   print("Standalone lookup, completion and layout tests passed")
 end)
 if not ok then print(err); vim.cmd("cquit 1") end

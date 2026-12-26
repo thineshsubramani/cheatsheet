@@ -19,7 +19,7 @@ local function topic(name)
   return t
 end
 
-local config = { layout = "float", side = "right", width = 48, blend = 16, color = true }
+local config = { layout = "float", side = "right", width = 48, blend = 16, color = true, cards = true }
 function M.setup(opts)
   config = vim.tbl_extend("force", config, opts or {})
   assert(config.side == "left" or config.side == "right", "sheet: invalid side")
@@ -167,6 +167,34 @@ function M.lookup(query, selection)
   return {hits[1],hits[2],hits[3]},note,choices
 end
 
+-- Reuse the two existing windows. Only two range marks per card.
+local ns = api.nvim_create_namespace("sheet.preview")
+local function palette()
+  local dark = vim.o.background == "dark"
+  local function hl(name,attrs)
+    attrs.default = true
+    api.nvim_set_hl(0,"Sheet"..name,attrs)
+  end
+  hl("Dock",{bg="NONE"})
+  hl("Card",{bg=dark and "#121C28" or "#EDF2F7",ctermbg=235})
+  hl("Heading",{bold=true,fg=dark and "#79DECE" or "#11675E",
+    bg=dark and "#1C3240" or "#D5EAE9",ctermfg=80,ctermbg=237})
+  hl("Search",{fg=dark and "#FFCC66" or "#794D00",
+    bg=dark and "#182330" or "#E1EAF4",bold=true})
+end
+
+local function decorate(buf,lines,heads)
+  for i,row in ipairs(heads) do
+    local stop = heads[i+1] and heads[i+1]-1 or #lines
+    api.nvim_buf_set_extmark(buf,ns,row,0,{
+      line_hl_group="SheetHeading",priority=150,
+    })
+    api.nvim_buf_set_extmark(buf,ns,row+1,0,{
+      end_row=stop,end_col=0,hl_group="SheetCard",hl_eol=true,priority=50,
+    })
+  end
+end
+
 local function style(w, prompt, floating)
   local opt = vim.wo[w]
   opt.number, opt.relativenumber, opt.signcolumn = false,false,"no"
@@ -177,7 +205,8 @@ local function style(w, prompt, floating)
     opt.winhighlight = "Normal:NormalFloat,FloatBorder:FloatBorder"
   else
     opt.winfixwidth = true
-    opt.winhighlight = "Normal:SheetDock,NormalNC:SheetDock,WinSeparator:FloatBorder"
+    local base = prompt and config.cards and "SheetSearch" or "SheetDock"
+    opt.winhighlight = "Normal:"..base..",NormalNC:"..base..",WinSeparator:FloatBorder"
   end
 end
 
@@ -238,7 +267,11 @@ local function open(query)
   if dock and vim.o.columns < 50 then return vim.notify("Use :SheetFloat on narrow screens") end
   local s = {dock=dock,origin=api.nvim_get_current_win(), selected=1, input=scratch(), output=scratch()}
   if dock then
-    api.nvim_set_hl(0,"SheetDock",{default=true,bg="NONE"})
+    palette()
+    local theme = api.nvim_create_autocmd("ColorScheme",{callback=palette})
+    api.nvim_create_autocmd("BufWipeout",{buffer=s.input,once=true,callback=function()
+      pcall(api.nvim_del_autocmd,theme)
+    end})
     local side = config.side == "left" and "topleft" or "botright"
     vim.cmd("noautocmd "..side.." vertical "..math.min(config.width,math.floor(vim.o.columns*0.46)).."split")
     s.results = api.nvim_get_current_win()
@@ -272,6 +305,7 @@ local function open(query)
     if not ok then note,cards,choices = tostring(cards),{},{} end
     s.choices = choices
     local lines,heads = {},{}
+    local styled = dock and config.cards
     for i,item in ipairs(choices) do
       lines[#lines+1] = (i == s.selected and "  › " or "    ")..item.label
     end
@@ -279,18 +313,29 @@ local function open(query)
     for i,c in ipairs(cards) do
       if #lines > 0 then lines[#lines+1] = "" end
       heads[#heads+1] = #lines
-      lines[#lines+1] = ("  %d  /  %s"):format(i,c.name)
-      vim.list_extend(lines,vim.split(c.syntax:gsub("\n+$",""),"\n"))
+      if styled then
+        lines[#lines+1] = ("  %02d   %s   ·   %s"):format(i,(q:match("%S+") or ""):upper(),c.name)
+        for _,line in ipairs(vim.split(c.syntax:gsub("\n+$",""),"\n")) do
+          lines[#lines+1] = "  "..line
+        end
+      else
+        lines[#lines+1] = ("  %d  /  %s"):format(i,c.name)
+        vim.list_extend(lines,vim.split(c.syntax:gsub("\n+$",""),"\n"))
+      end
     end
     vim.bo[s.output].modifiable = true
     api.nvim_buf_set_lines(s.output,0,-1,false,lines)
     vim.bo[s.output].modifiable = false
     colorize(s,q)
-    api.nvim_buf_clear_namespace(s.output,-1,0,-1)
+    api.nvim_buf_clear_namespace(s.output,ns,0,-1)
     for i in ipairs(choices) do
-      api.nvim_buf_add_highlight(s.output,-1,i == s.selected and "PmenuSel" or "Comment",i-1,0,-1)
+      api.nvim_buf_add_highlight(s.output,ns,i == s.selected and "PmenuSel" or "Comment",i-1,0,-1)
     end
-    for _,row in ipairs(heads) do api.nvim_buf_add_highlight(s.output,-1,"Title",row,0,-1) end
+    if styled then
+      decorate(s.output,lines,heads)
+    else
+      for _,row in ipairs(heads) do api.nvim_buf_add_highlight(s.output,ns,"Title",row,0,-1) end
+    end
     api.nvim_win_set_cursor(s.results,{1,0})
   end
   local function replace(text)
