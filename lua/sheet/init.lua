@@ -19,62 +19,322 @@ local function topic(name)
   return t
 end
 
--- Exact matches first. Commas force separate cards. Partial keys match prefixes.
-function M.lookup(query)
-  manifest = manifest or read("index")
+local config = { layout = "float", side = "right", width = 48, blend = 16 }
+function M.setup(opts)
+  config = vim.tbl_extend("force", config, opts or {})
+  assert(config.side == "left" or config.side == "right", "sheet: invalid side")
+  assert(config.layout == "float" or config.layout == "sidebar", "sheet: invalid layout")
+end
+
+-- Score short keys, never scan snippet bodies on the typing path.
+local function score(key, q)
+  if key == q then return 0 end
+  if q == "" then return 1 end
+  if vim.startswith(key, q) then return 10 + #key end
+  local at = key:find(q, 1, true)
+  if at then return 100 + at + #key end
+  if #q < 2 then return end
+  local p = 0
+  for i = 1, #q do
+    p = key:find(q:sub(i,i), p+1, true)
+    if not p then return end
+  end
+  return 200 + p + #key
+end
+
+local function rank(rows, q)
+  local list = {}
+  for _,c in ipairs(rows) do
+    local best = score(c.name:lower(), q)
+    for _,a in ipairs(c.alias or {}) do
+      local value = score(a:lower(), q)
+      if value and (not best or value < best) then best = value end
+    end
+    if best then
+      local pos = #list+1
+      while pos > 1 and list[pos-1].value > best do pos = pos-1 end
+      if pos <= 3 then
+        table.insert(list, pos, { card=c, value=best })
+        list[4] = nil
+      end
+    end
+  end
+  return list
+end
+
+local langs
+local function languages()
+  if langs then return langs end
+  manifest = read("index")
+  local by = {}
+  for alias,name in pairs(manifest) do
+    by[name] = by[name] or {name=name,alias={}}
+    table.insert(by[name].alias,alias)
+  end
+  langs = vim.tbl_values(by)
+  table.sort(langs,function(a,b) return a.name < b.name end)
+  return langs
+end
+
+-- Return preview cards, a status message and replacements for the last token.
+function M.lookup(query, selection)
+  local available = languages()
   local lang, rest = query:lower():match("^%s*(%S+)%s*(.*)$")
   local name = manifest[lang]
-  if not name then return {}, "Type a topic and keys    go for cond struct    rust borrow    bash loop" end
+  local choices = {}
+  local function suggest(rows, q, prefix)
+    for _,hit in ipairs(rank(rows,q)) do
+      local c = hit.card
+      choices[#choices+1] = { label=c.name, text=prefix..c.name.." ", card=c }
+    end
+  end
+  if not name then
+    suggest(available,lang or "","")
+    return {}, lang and "Choose a topic" or "Try go for cond struct  ·  rust borrow  ·  bash loop",choices
+  end
   local t, hits, seen, missing = topic(name), {}, {}, {}
   local function add(c)
     if seen[c.name] then return end
     seen[c.name] = true
     if c.include then
-      for _, k in ipairs(c.include) do add(t.keys[k:lower()]) end
-    else
-      hits[#hits+1] = c
-    end
+      for _,k in ipairs(c.include) do add(t.keys[k:lower()]) end
+    else hits[#hits+1] = c end
   end
-  if rest == "" or rest == "help" then
+  if rest == "help" then
     local keys = {}
-    for _, c in ipairs(t.rows) do keys[#keys+1] = c.name end
-    return {}, table.concat(keys, "   ")
+    for _,c in ipairs(t.rows) do keys[#keys+1] = c.name end
+    return {},table.concat(keys,"   "),choices
   end
-  for part in rest:gmatch("[^,]+") do
-    local words = vim.split(vim.trim(part), "%s+")
-    local i = 1
-    while i <= #words do
-      local k = words[i]
-      local pair = words[i+1] and t.keys[k .. " " .. words[i+1]]
-      if pair then
-        add(pair)
-        i = i + 1
-      elseif t.keys[k] then
-        add(t.keys[k])
-      else
-        local found = false
-        for _, c in ipairs(t.rows) do
-          if vim.startswith(c.name, k) then add(c); found = true end
-        end
-        if not found then missing[#missing+1] = k end
-      end
-      i = i + 1
+  local words = {}
+  for pos,key in rest:gmatch("()([^,%s]+)") do
+    words[#words+1] = {pos=pos,key=key}
+  end
+  local function prefix(i)
+    return lang.." "..rest:sub(1,words[i].pos-1)
+  end
+  local function preview()
+    if #choices == 0 then return false end
+    local idx = ((selection or 1)-1)%#choices+1
+    add(choices[idx].card)
+    return true
+  end
+  local function operations(k,fragment,start)
+    local base = t.keys[k]
+    local group = base and t.keys[base.name.."-ops"]
+    if not group then return end
+    local ops = {}
+    for _,member in ipairs(group.include) do
+      local c = t.keys[member]
+      local suffix = c.name:match("^[^-]+%-(.+)$")
+      if suffix then ops[#ops+1] = {name=suffix,original=c} end
+    end
+    suggest(ops,fragment,start)
+    for _,candidate in ipairs(choices) do candidate.card = candidate.card.original end
+  end
+  local i = 1
+  while i <= #words do
+    local k,nextword = words[i].key,words[i+1]
+    local pair
+    if nextword and not rest:sub(words[i].pos,nextword.pos-1):find(",") then
+      pair = k.." "..nextword.key
+    end
+    if pair and t.keys[pair] then
+      add(t.keys[pair])
+      i = i+2
+    elseif pair and i+1 == #words and not rest:match("[,%s]$") and
+      (not t.keys[nextword.key] or #nextword.key == 1) then
+      operations(k,nextword.key,prefix(i+1))
+      if preview() then i = i+2 else add(t.keys[k]); i = i+1 end
+    else
+      local exact = t.keys[k]
+      if i == #words and not rest:match("[,%s]$") then
+        suggest(t.rows,k,prefix(i))
+        if not preview() then missing[#missing+1] = k end
+      elseif exact then add(exact)
+      else missing[#missing+1] = k end
+      i = i+1
     end
   end
-  local note = #hits > 3 and ("Showing 3 of " .. #hits .. " • narrow your query") or ""
-  if #missing > 0 then note = note .. "  Unknown: " .. table.concat(missing, ", ") end
-  return {hits[1], hits[2], hits[3]}, note
+  if #words == 0 or rest:match("[,%s]$") then
+    local start = lang.." "..rest
+    if #words > 0 and not rest:match(",%s*$") then
+      operations(words[#words].key,"",start)
+    end
+    if #choices == 0 then suggest(t.rows,"",start) end
+  end
+  local note = #hits > 3 and ("Showing 3 of "..#hits) or ""
+  if #missing > 0 then note = note.."  Unknown: "..table.concat(missing,", ") end
+  return {hits[1],hits[2],hits[3]},note,choices
+end
+
+local function style(w, prompt, floating)
+  local opt = vim.wo[w]
+  opt.number, opt.relativenumber, opt.signcolumn = false,false,"no"
+  opt.wrap, opt.foldcolumn, opt.cursorline = not prompt,"0",false
+  opt.spell, opt.list, opt.colorcolumn = false,false,""
+  if floating then
+    opt.winblend = config.blend
+    opt.winhighlight = "Normal:NormalFloat,FloatBorder:FloatBorder"
+  else
+    opt.winfixwidth = true
+    opt.winhighlight = "Normal:SheetDock,NormalNC:SheetDock,WinSeparator:FloatBorder"
+  end
 end
 
 local function close()
   local s = active
   if not s then return end
   active = nil
-  if api.nvim_buf_is_valid(s.input) then last = api.nvim_buf_get_lines(s.input, 0, 1, false)[1] or "" end
-  if api.nvim_get_current_win() == s.prompt then vim.cmd("stopinsert") end
-  for _, w in ipairs({s.results, s.prompt}) do
-    if api.nvim_win_is_valid(w) then api.nvim_win_close(w, true) end
+  if api.nvim_buf_is_valid(s.input) then last = api.nvim_buf_get_lines(s.input,0,1,false)[1] or "" end
+  local here = api.nvim_get_current_win()
+  if here == s.prompt then vim.cmd("stopinsert") end
+  if (here == s.prompt or here == s.results) and api.nvim_win_is_valid(s.origin) then
+    api.nvim_set_current_win(s.origin)
   end
+  for _,w in ipairs({s.prompt,s.results}) do
+    if api.nvim_win_is_valid(w) then
+      if not pcall(api.nvim_win_close,w,true) then
+        api.nvim_win_set_buf(w,api.nvim_create_buf(true,false))
+      end
+    end
+  end
+end
+
+local function scratch()
+  local b = api.nvim_create_buf(false,true)
+  vim.bo[b].bufhidden = "wipe"
+  vim.bo[b].filetype = "sheet"
+  vim.b[b].completion = false
+  return b
+end
+
+local function open(query)
+  local dock = config.layout == "sidebar"
+  local width = math.min(96,vim.o.columns-6)
+  local height = math.min(28,vim.o.lines-10)
+  if width < 22 or height < 3 then return vim.notify("Sheet needs a larger window") end
+  if dock and vim.o.columns < 50 then return vim.notify("Use :SheetFloat on narrow screens") end
+  local s = {origin=api.nvim_get_current_win(), selected=1, input=scratch(), output=scratch()}
+  if dock then
+    api.nvim_set_hl(0,"SheetDock",{default=true,bg="NONE"})
+    local side = config.side == "left" and "topleft" or "botright"
+    vim.cmd("noautocmd "..side.." vertical "..math.min(config.width,math.floor(vim.o.columns*0.46)).."split")
+    s.results = api.nvim_get_current_win()
+    api.nvim_win_set_buf(s.results,s.output)
+    vim.cmd("noautocmd aboveleft 1split")
+    s.prompt = api.nvim_get_current_win()
+    api.nvim_win_set_buf(s.prompt,s.input)
+    vim.wo[s.prompt].winfixheight = true
+    vim.wo[s.prompt].statusline = " SHEET   Tab complete   Alt-M float"
+    vim.wo[s.results].statusline = " Alt-F close   Esc edit"
+  else
+    local top = math.max(0,math.floor((vim.o.lines-height-6)/2))
+    local function float(b,row,h,title,enter)
+      return api.nvim_open_win(b,enter,{
+        relative="editor",row=row,col=math.floor((vim.o.columns-width-2)/2),
+        width=width,height=h,style="minimal",border="rounded",focusable=enter,
+        title=title:sub(1,width-2),title_pos="left"
+      })
+    end
+    s.results = float(s.output,top+3,height," Preview   Ctrl-D/B scroll   Alt-M dock ",false)
+    s.prompt = float(s.input,top,1," Sheet   Tab complete   Alt-F close ",true)
+  end
+  style(s.results,false,not dock)
+  style(s.prompt,true,not dock)
+  active = s
+  local function render()
+    if active ~= s then return end
+    local q = api.nvim_buf_get_lines(s.input,0,1,false)[1] or ""
+    if q ~= s.query then s.selected = 1; s.query = q end
+    local ok,cards,note,choices = pcall(M.lookup,q,s.selected)
+    if not ok then note,cards,choices = tostring(cards),{},{} end
+    s.choices = choices
+    local lines,heads = {},{}
+    for i,item in ipairs(choices) do
+      lines[#lines+1] = (i == s.selected and "  › " or "    ")..item.label
+    end
+    if note ~= "" then lines[#lines+1] = note end
+    for i,c in ipairs(cards) do
+      if #lines > 0 then lines[#lines+1] = "" end
+      heads[#heads+1] = #lines
+      lines[#lines+1] = ("  %d  /  %s"):format(i,c.name)
+      vim.list_extend(lines,vim.split(c.syntax:gsub("\n+$",""),"\n"))
+    end
+    vim.bo[s.output].modifiable = true
+    api.nvim_buf_set_lines(s.output,0,-1,false,lines)
+    vim.bo[s.output].modifiable = false
+    api.nvim_buf_clear_namespace(s.output,-1,0,-1)
+    for i in ipairs(choices) do
+      api.nvim_buf_add_highlight(s.output,-1,i == s.selected and "PmenuSel" or "Comment",i-1,0,-1)
+    end
+    for _,row in ipairs(heads) do api.nvim_buf_add_highlight(s.output,-1,"Title",row,0,-1) end
+    api.nvim_win_set_cursor(s.results,{1,0})
+  end
+  local function replace(text)
+    api.nvim_buf_set_lines(s.input,0,-1,false,{text})
+    api.nvim_win_set_cursor(s.prompt,{1,#text})
+    render()
+  end
+  local function bind(key,fn)
+    vim.keymap.set({"i","n"},key,fn,{buffer=s.input,nowait=true,silent=true})
+  end
+  local function resume()
+    if not dock or not api.nvim_win_is_valid(s.origin) then return close() end
+    vim.cmd("stopinsert")
+    api.nvim_set_current_win(s.origin)
+  end
+  for _,key in ipairs({"<Esc>","<CR>"}) do bind(key,resume) end
+  for _,key in ipairs({"<M-f>","<C-g>","<C-c>"}) do bind(key,close) end
+  bind("<M-m>",function() M.layout(dock and "float" or "sidebar") end)
+  bind("<C-u>",function() replace("") end)
+  local function move(delta)
+    if #s.choices == 0 then return end
+    s.selected = (s.selected-1+delta)%#s.choices+1
+    render()
+  end
+  for _,key in ipairs({"<Down>","<C-n>"}) do bind(key,function() move(1) end) end
+  for _,key in ipairs({"<Up>","<C-p>"}) do bind(key,function() move(-1) end) end
+  bind("<Tab>",function()
+    render()
+    local choice = s.choices[s.selected]
+    if choice then replace(choice.text) end
+  end)
+  for key,cmd in pairs({["<C-d>"]="normal! \004",["<C-b>"]="normal! \021",["<PageUp>"]="normal! \021",["<PageDown>"]="normal! \004"}) do
+    bind(key,function() api.nvim_win_call(s.results,function() vim.cmd(cmd) end) end)
+  end
+  api.nvim_create_autocmd({"TextChangedI","TextChanged","TextChangedP"},{buffer=s.input,callback=render})
+  if not dock then
+    api.nvim_create_autocmd("WinLeave",{buffer=s.input,callback=function()
+      vim.schedule(function() if active == s and api.nvim_get_current_win() ~= s.prompt then close() end end)
+    end})
+  else
+    vim.keymap.set("n","<CR>",function() M.focus() end,{buffer=s.output})
+    vim.keymap.set("n","q",close,{buffer=s.output})
+    api.nvim_create_autocmd("WinEnter",{buffer=s.input,callback=function()
+      if active == s then vim.cmd("startinsert!") end
+    end})
+  end
+  for _,b in ipairs({s.input,s.output}) do
+    api.nvim_create_autocmd("BufWipeout",{buffer=b,once=true,callback=function()
+      vim.schedule(function() if active == s then close() end end)
+    end})
+  end
+  replace(query and query ~= "" and query or last)
+  vim.cmd("startinsert!")
+end
+
+function M.focus()
+  if not active then return open() end
+  local w = api.nvim_get_current_win()
+  if w ~= active.prompt and w ~= active.results then active.origin = w end
+  api.nvim_set_current_win(active.prompt)
+  vim.cmd("startinsert!")
+end
+
+function M.layout(layout,side,query)
+  close()
+  M.setup({layout=layout,side=side or config.side})
+  open(query)
 end
 
 function M.toggle(query)
@@ -82,60 +342,7 @@ function M.toggle(query)
     close()
     if not query or query == "" then return end
   end
-  local width = math.min(94, vim.o.columns - 6)
-  local height = math.min(28, vim.o.lines - 10)
-  if width < 22 or height < 3 then return vim.notify("Sheet needs a larger window") end
-  local top = math.max(0, math.floor((vim.o.lines-height-6)/2))
-  local function float(row, h, title, enter)
-    local b = api.nvim_create_buf(false, true)
-    vim.bo[b].bufhidden = "wipe"
-    local w = api.nvim_open_win(b, enter, {
-      relative="editor", row=row, col=math.floor((vim.o.columns-width-2)/2),
-      width=width, height=h, style="minimal", border="rounded", focusable=enter,
-      title=title:sub(1,width-2), title_pos="left"
-    })
-    vim.wo[w].wrap = not enter
-    return b,w
-  end
-  local s = {}
-  s.output,s.results = float(top+3,height," Results   Ctrl-D/B scroll   Esc close ",false)
-  s.input,s.prompt = float(top,1," Sheet   Ctrl-U clear   Ctrl-G toggle ",true)
-  active = s
-  local line = query and query ~= "" and query or last
-  api.nvim_buf_set_lines(s.input,0,-1,false,{line})
-  local function render()
-    if active ~= s then return end
-    local q = api.nvim_buf_get_lines(s.input,0,1,false)[1] or ""
-    local ok,cards,note = pcall(M.lookup,q)
-    if not ok then note,cards = tostring(cards),{} end
-    local lines,heads = {},{}
-    if note ~= "" then lines[1] = note end
-    for i,c in ipairs(cards) do
-      if #lines > 0 then lines[#lines+1] = "" end
-      heads[#heads+1] = #lines
-      lines[#lines+1] = ("  %d  /  %s"):format(i,c.name)
-      vim.list_extend(lines, vim.split(c.syntax:gsub("\n+$",""),"\n"))
-    end
-    api.nvim_buf_set_lines(s.output,0,-1,false,lines)
-    api.nvim_buf_clear_namespace(s.output,-1,0,-1)
-    for _,row in ipairs(heads) do api.nvim_buf_add_highlight(s.output,-1,"Title",row,0,-1) end
-    api.nvim_win_set_cursor(s.results,{1,0})
-  end
-  local function bind(key,fn)
-    vim.keymap.set({"i","n"},key,fn,{buffer=s.input,nowait=true,silent=true})
-  end
-  for _,key in ipairs({"<Esc>","<C-g>","<CR>","<C-c>"}) do bind(key,close) end
-  bind("<C-u>",function() api.nvim_buf_set_lines(s.input,0,-1,false,{""}); render() end)
-  for key,cmd in pairs({["<C-d>"]="normal! \004",["<C-b>"]="normal! \021",["<PageUp>"]="normal! \021",["<PageDown>"]="normal! \004"}) do
-    bind(key,function() api.nvim_win_call(s.results,function() vim.cmd(cmd) end) end)
-  end
-  api.nvim_create_autocmd({"TextChangedI","TextChanged"}, {buffer=s.input,callback=render})
-  api.nvim_create_autocmd("WinLeave",{buffer=s.input,once=true,callback=function()
-    vim.schedule(function() if active == s then close() end end)
-  end})
-  render()
-  api.nvim_win_set_cursor(s.prompt,{1,#line})
-  vim.cmd("startinsert!")
+  open(query)
 end
 
 return M
