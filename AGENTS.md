@@ -1,0 +1,21 @@
+# Catalog contributor rules
+
+## Ownership
+
+Edit main.yaml and the YAML in topics/. The CLI consumes YAML directly. The independent Neovim plugin uses generated JSON only. Never execute snippet text or require the Go binary, its cache, an external fuzzy finder or a network service inside the editor.
+
+## Adding a topic
+
+1. Register a lowercase name, repository-relative database path and unique aliases in main.yaml. Use a short, filesystem-safe topic name. Keep existing aliases stable. Reserve help, list, sync, find and search.
+2. Use one YAML list per topic. Each card has a lowercase name and optional alias list, plus either a nonempty syntax block or an ordered include list. Groups reference leaf cards only. Avoid control characters. Use descriptions for assumptions, versions and performance costs.
+3. For programming, scripting or infrastructure languages, add the name to coding in validate.py. Keep the first 17 names in this exact order.
+
+       var string char arr slc map for while loop cond struct func error iter sort concurrency cleanup
+
+4. Keep core, loop, advanced (adv), and the six levels. L1 covers fundamentals, L2 collections, L3 practical I/O, L4 advanced patterns, L5 production and testing, L6 systems or provider integration. Use stack, queue, collections (ds) and binary-search (bs) for programming and shell topics. State native limitations clearly. Do not invent unsupported syntax.
+5. Name focused cards noun-verb with a two-word alias such as map-get and "map get". Match the required operations in validate.py. Prefer concrete idiomatic snippets under 12 lines. Treat comma as a separator. Avoid claiming constant runtime for variable-size inputs. Mark external dependencies, destructive operations and assumptions. Keep examples free of real credentials.
+6. For a nonlanguage topic such as Linux, skip language-specific requirements. Use short task or command names. Prefer read-only diagnostics, interpretation and clear prerequisites. Use distinct provider names for AWS and GCP examples.
+
+## Verification
+
+Use Python 3 with PyYAML. Run python3 export.py, python3 export.py --check and nvim --headless -u NONE -i NONE -n -l tests/nvim.lua from the repository root. Commit generated lua/sheet/data files with the YAML. Remove stale generated files when retiring a topic. Check syntax with the appropriate tools where possible. Never execute arbitrary catalog commands as tests. Preserve the three-card cap, explicit topic selection and toggle behavior. Test new nested operations and old aliases.

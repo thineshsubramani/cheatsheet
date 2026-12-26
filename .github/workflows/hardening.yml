@@ -9,3 +9,6 @@ jobs:
       - uses: actions/checkout@v6
       - run: python3 -m pip install PyYAML
       - run: python3 validate.py
+      - run: python3 export.py --check
+      - run: sudo apt-get update -qq && sudo apt-get install -y neovim
+      - run: nvim --headless -u NONE -i NONE -n -l tests/nvim.lua

@@ -427,3 +427,233 @@
     const found = xs[lo] === 3;
   description: Sorted ascending input. Find the first index with value >= 3 in O(log n) comparisons and O(1) auxiliary
     space.
+
+- name: map-get
+  alias:
+  - map get
+  - dict get
+  syntax: |
+    const value = m.get("api");
+
+- name: map-set
+  alias:
+  - map set
+  - dict set
+  syntax: |
+    const m = new Map();
+    m.set("api", 443);
+
+- name: map-exists
+  alias:
+  - map exists
+  - dict exists
+  syntax: |
+    if (m.has("api")) console.log(m.get("api"));
+
+- name: map-delete
+  alias:
+  - map delete
+  - dict delete
+  syntax: |
+    const removed = m.delete("api");
+
+- name: string-split
+  alias:
+  - string split
+  - str split
+  syntax: |
+    const parts = "api,web".split(",");
+
+- name: string-join
+  alias:
+  - string join
+  - str join
+  syntax: |
+    const line = ["api", "web"].join(",");
+
+- name: string-replace
+  alias:
+  - string replace
+  - str replace
+  syntax: |
+    const out = s.replaceAll("old", "new");
+
+- name: arr-sort
+  alias:
+  - arr sort
+  - array sort
+  syntax: |
+    xs.sort((a, b) => a - b); // numeric in place
+
+- name: arr-reverse
+  alias:
+  - arr reverse
+  - array reverse
+  syntax: |
+    xs.reverse();
+
+- name: slc-append
+  alias:
+  - slc append
+  syntax: |
+    xs.push(42);
+
+- name: file-read
+  alias:
+  - file read
+  syntax: |
+    import { readFile } from "node:fs/promises";
+    const text = await readFile(path, "utf8");
+
+- name: file-write
+  alias:
+  - file write
+  syntax: |
+    import { writeFile } from "node:fs/promises";
+    await writeFile(path, data, { flag: "wx" }); // exclusive create
+
+- name: cond-switch
+  alias:
+  - cond switch
+  syntax: |
+    switch (code) { case 200: case 204: console.log("ok"); break; default: console.log("unexpected"); }
+
+- name: func-return
+  alias:
+  - func return
+  syntax: |
+    function pair(n) { return [n, n > 0]; }
+
+- name: json-encode
+  alias:
+  - json encode
+  syntax: |
+    const body = JSON.stringify(data);
+
+- name: json-decode
+  alias:
+  - json decode
+  syntax: |
+    const data = JSON.parse(body);
+
+- name: http-get
+  alias:
+  - http get
+  syntax: |
+    const res = await fetch(url, {signal: AbortSignal.timeout(2000)});
+    if (!res.ok) throw new Error(String(res.status));
+    const data = await res.json();
+
+- name: byte-view
+  alias: []
+  syntax: |
+    const bytes = new TextEncoder().encode("api");
+    const view = bytes.subarray(0, 2); // shares memory
+    const copy = bytes.slice(0, 2); // independent
+
+- name: test-unit
+  alias:
+  - test unit
+  syntax: |
+    if (add(2, 3) !== 5) throw new Error("add failed");
+
+- name: socket-tcp
+  alias:
+  - socket tcp
+  syntax: |
+    import { createConnection } from "node:net";
+    const sock = createConnection({ host: "localhost", port: 8080 });
+    sock.on("error", console.error);
+    sock.setTimeout(2000, () => sock.destroy());
+    sock.on("connect", () => sock.end("hello\n"));
+
+- name: l1
+  alias:
+  - fundamentals
+  include:
+  - var
+  - string
+  - char
+  - arr
+  - slc
+  - map
+  - for
+  - while
+  - cond
+  - struct
+  - func
+
+- name: l2
+  alias:
+  - structures
+  include:
+  - arr
+  - slc
+  - map
+  - stack
+  - queue
+
+- name: l3
+  alias:
+  - practical
+  include:
+  - file-read
+  - file-write
+  - json-encode
+  - json-decode
+  - http-get
+
+- name: l4
+  alias:
+  - patterns
+  include:
+  - closure
+  - settled
+
+- name: l5
+  alias:
+  - production
+  include:
+  - test-unit
+  - concurrency
+  - pipeline
+
+- name: l6
+  alias:
+  - systems
+  include:
+  - buffer
+  - byte-view
+  - socket-tcp
+  - lines
+
+- name: map-ops
+  alias:
+  - map ops
+  include:
+  - map-get
+  - map-set
+  - map-exists
+  - map-delete
+
+- name: arr-ops
+  alias:
+  - arr ops
+  include:
+  - arr-sort
+  - arr-reverse
+
+- name: string-ops
+  alias:
+  - string ops
+  include:
+  - string-split
+  - string-join
+  - string-replace
+
+- name: file-ops
+  alias:
+  - file ops
+  include:
+  - file-read
+  - file-write

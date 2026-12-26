@@ -533,3 +533,230 @@
       changed_when: false
       run_once: true  # once per serial batch
   description: Delegate
+
+- name: map-get
+  alias:
+  - map get
+  - dict get
+  syntax: |
+    - ansible.builtin.debug:
+        msg: "{{ ports.get('api', 80) }}"
+
+- name: map-set
+  alias:
+  - map set
+  - dict set
+  syntax: |
+    - ansible.builtin.debug:
+        msg: "{{ ports | combine({'api': 443}) }}"
+
+- name: map-exists
+  alias:
+  - map exists
+  - dict exists
+  syntax: |
+    - ansible.builtin.debug:
+        msg: "{{ 'api' in ports }}"
+
+- name: map-delete
+  alias:
+  - map delete
+  - dict delete
+  syntax: |
+    - ansible.builtin.debug:
+        msg: "{{ ports | dict2items | rejectattr('key', 'equalto', 'api') | list | items2dict }}"
+
+- name: string-split
+  alias:
+  - string split
+  - str split
+  syntax: |
+    - ansible.builtin.debug:
+        msg: "{{ 'api,web' | split(',') }}"
+
+- name: string-join
+  alias:
+  - string join
+  - str join
+  syntax: |
+    - ansible.builtin.debug:
+        msg: "{{ ['api', 'web'] | join(',') }}"
+
+- name: string-replace
+  alias:
+  - string replace
+  - str replace
+  syntax: |
+    - ansible.builtin.debug:
+        msg: "{{ s | replace('old', 'new') }}"
+
+- name: arr-sort
+  alias:
+  - arr sort
+  - array sort
+  syntax: |
+    - ansible.builtin.debug:
+        msg: "{{ xs | sort }}"
+
+- name: arr-reverse
+  alias:
+  - arr reverse
+  - array reverse
+  syntax: |
+    - ansible.builtin.debug:
+        msg: "{{ xs | reverse | list }}"
+
+- name: slc-append
+  alias:
+  - slc append
+  syntax: |
+    - ansible.builtin.debug:
+        msg: "{{ xs + [443] }}"
+
+- name: file-read
+  alias:
+  - file read
+  syntax: |
+    - ansible.builtin.debug:
+        msg: "{{ lookup('ansible.builtin.file', 'config.txt') }}"
+
+- name: file-write
+  alias:
+  - file write
+  syntax: |
+    - ansible.builtin.copy:
+        dest: /tmp/example.txt
+        content: hello
+        mode: '0600'
+
+- name: cond-switch
+  alias:
+  - cond switch
+  syntax: |
+    - ansible.builtin.debug:
+        msg: "{{ {200: 'ok', 204: 'ok'}.get(code, 'unexpected') }}"
+
+- name: func-return
+  alias:
+  - func return
+  syntax: |
+    - ansible.builtin.command: hostname
+      register: result
+      changed_when: false
+    - ansible.builtin.debug:
+        var: result.stdout
+
+- name: json-encode
+  alias:
+  - json encode
+  syntax: |
+    - ansible.builtin.debug:
+        msg: "{{ data | to_json }}"
+
+- name: json-decode
+  alias:
+  - json decode
+  syntax: |
+    - ansible.builtin.set_fact:
+        config: "{{ body | from_json }}"
+
+- name: systemd-status
+  alias:
+  - systemd status
+  syntax: |
+    - ansible.builtin.service_facts:
+    - ansible.builtin.debug:
+        msg: "{{ ansible_facts.services['nginx.service'].state | default('missing') }}"
+
+- name: test-unit
+  alias:
+  - test unit
+  syntax: |
+    - ansible.builtin.assert:
+        that:
+          - (port | int) == 443
+
+- name: l1
+  alias:
+  - fundamentals
+  include:
+  - var
+  - string
+  - char
+  - arr
+  - slc
+  - map
+  - for
+  - while
+  - cond
+  - struct
+  - func
+
+- name: l2
+  alias:
+  - structures
+  include:
+  - arr
+  - slc
+  - map
+  - jinja-for
+
+- name: l3
+  alias:
+  - practical
+  include:
+  - file-read
+  - file-write
+  - json-encode
+  - json-decode
+
+- name: l4
+  alias:
+  - patterns
+  include:
+  - delegate
+
+- name: l5
+  alias:
+  - production
+  include:
+  - test-unit
+  - assert
+  - concurrency
+
+- name: l6
+  alias:
+  - systems
+  include:
+  - systemd-status
+
+- name: map-ops
+  alias:
+  - map ops
+  include:
+  - map-get
+  - map-set
+  - map-exists
+  - map-delete
+
+- name: arr-ops
+  alias:
+  - arr ops
+  include:
+  - arr-sort
+  - arr-reverse
+
+- name: string-ops
+  alias:
+  - string ops
+  include:
+  - string-split
+  - string-join
+  - string-replace
+
+- name: file-ops
+  alias:
+  - file ops
+  include:
+  - file-read
+  - file-write

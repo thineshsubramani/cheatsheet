@@ -658,3 +658,274 @@
     i, found := slices.BinarySearch(xs, 3) // Go 1.21+, 1, true
   description: Sorted ascending input. Find the first index with value >= 3 in O(log n) comparisons and O(1) auxiliary
     space.
+
+- name: map-get
+  alias:
+  - map get
+  - dict get
+  syntax: |
+    value, ok := m[key]
+    if ok { fmt.Println(value) }
+
+- name: map-set
+  alias:
+  - map set
+  - dict set
+  syntax: |
+    m := make(map[string]int)
+    m["api"] = 443
+
+- name: map-exists
+  alias:
+  - map exists
+  - dict exists
+  syntax: |
+    if _, ok := m[key]; ok { fmt.Println("present") }
+
+- name: map-delete
+  alias:
+  - map delete
+  - dict delete
+  syntax: |
+    delete(m, key) // absent key is safe
+
+- name: string-split
+  alias:
+  - string split
+  - str split
+  syntax: |
+    parts := strings.Split("api,web", ",")
+
+- name: string-join
+  alias:
+  - string join
+  - str join
+  syntax: |
+    line := strings.Join([]string{"api", "web"}, ",")
+
+- name: string-replace
+  alias:
+  - string replace
+  - str replace
+  syntax: |
+    out := strings.ReplaceAll(s, "old", "new")
+
+- name: arr-sort
+  alias:
+  - arr sort
+  - array sort
+  syntax: |
+    slices.Sort(xs[:]) // Go 1.21+, modifies backing array
+
+- name: arr-reverse
+  alias:
+  - arr reverse
+  - array reverse
+  syntax: |
+    slices.Reverse(xs[:]) // Go 1.21+
+
+- name: slc-append
+  alias:
+  - slc append
+  syntax: |
+    xs = append(xs, 42) // keep returned slice
+
+- name: file-read
+  alias:
+  - file read
+  syntax: |
+    data, err := os.ReadFile(path)
+    if err != nil { return err }
+
+- name: file-write
+  alias:
+  - file write
+  syntax: |
+    if err := os.WriteFile(path, data, 0600); err != nil { return err } // overwrites
+
+- name: cond-switch
+  alias:
+  - cond switch
+  syntax: |
+    switch code {
+    case 200, 204: fmt.Println("ok")
+    default: fmt.Println("unexpected")
+    }
+
+- name: func-return
+  alias:
+  - func return
+  syntax: |
+    func lookup(m map[string]int, k string) (int, bool) {
+        v, ok := m[k]
+        return v, ok
+    }
+
+- name: json-encode
+  alias:
+  - json encode
+  syntax: |
+    body, err := json.Marshal(value)
+    if err != nil { return err }
+
+- name: json-decode
+  alias:
+  - json decode
+  syntax: |
+    dec := json.NewDecoder(r.Body)
+    dec.DisallowUnknownFields()
+    if err := dec.Decode(&input); err != nil { return err }
+
+- name: http-get
+  alias:
+  - http get
+  syntax: |
+    req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
+    if err != nil { return err }
+    resp, err := client.Do(req)
+    if err != nil { return err }
+    defer resp.Body.Close()
+    if resp.StatusCode >= 400 { return fmt.Errorf("HTTP %d", resp.StatusCode) }
+
+- name: test-bench
+  alias:
+  - test bench
+  - bench
+  syntax: |
+    func BenchmarkLookup(b *testing.B) {
+        m := map[string]int{"api": 443}
+        b.ResetTimer()
+        for i := 0; i < b.N; i++ {
+            if m["api"] != 443 { b.Fatal("unexpected port") }
+        }
+    }
+    // go test -bench=. -benchmem
+
+- name: profile
+  alias: []
+  syntax: |
+    go test -bench=. -cpuprofile cpu.out -memprofile mem.out
+    go tool pprof -top cpu.out
+    go tool pprof -alloc_space -top mem.out
+
+- name: socket-tcp
+  alias:
+  - socket tcp
+  syntax: |
+    d := net.Dialer{Timeout: 2 * time.Second}
+    conn, err := d.DialContext(ctx, "tcp", addr)
+    if err != nil { return err }
+    defer conn.Close()
+    if err := conn.SetDeadline(time.Now().Add(3*time.Second)); err != nil { return err }
+
+- name: buffer
+  alias: []
+  syntax: |
+    scanner := bufio.NewScanner(reader)
+    scanner.Buffer(make([]byte, 4096), 1024*1024)
+    for scanner.Scan() { fmt.Println(scanner.Text()) }
+    return scanner.Err()
+
+- name: heap
+  alias: []
+  syntax: |
+    // Top k largest. Keep a min-heap implementing heap.Interface.
+    // O(n log k) time, O(k) space for k > 0.
+    heap.Init(h)
+    for _, x := range xs {
+        heap.Push(h, x)
+        if h.Len() > k { heap.Pop(h) }
+    }
+
+- name: l1
+  alias:
+  - fundamentals
+  include:
+  - var
+  - string
+  - char
+  - arr
+  - slc
+  - map
+  - for
+  - while
+  - cond
+  - struct
+  - func
+
+- name: l2
+  alias:
+  - structures
+  include:
+  - arr
+  - slc
+  - map
+  - stack
+  - queue
+  - heap
+
+- name: l3
+  alias:
+  - practical
+  include:
+  - file-read
+  - file-write
+  - json-encode
+  - json-decode
+  - http-get
+
+- name: l4
+  alias:
+  - patterns
+  include:
+  - generic
+  - mutex
+  - channel
+
+- name: l5
+  alias:
+  - production
+  include:
+  - context
+  - concurrency
+  - test
+  - test-bench
+  - profile
+
+- name: l6
+  alias:
+  - systems
+  include:
+  - socket-tcp
+  - buffer
+
+- name: map-ops
+  alias:
+  - map ops
+  include:
+  - map-get
+  - map-set
+  - map-exists
+  - map-delete
+
+- name: arr-ops
+  alias:
+  - arr ops
+  include:
+  - arr-sort
+  - arr-reverse
+
+- name: string-ops
+  alias:
+  - string ops
+  include:
+  - string-split
+  - string-join
+  - string-replace
+
+- name: file-ops
+  alias:
+  - file ops
+  include:
+  - file-read
+  - file-write

@@ -37,3 +37,23 @@ Go, Rust, C, C++, Python, JavaScript, Node.js, Bash, Terraform and Ansible all s
 The eight programming and shell topics expose ds and bs. Terraform and Ansible use declarative equivalents for shared keys. For example, while explains bounded iteration in Terraform and until retries in Ansible. Bash snippets target modern Bash on Linux, not POSIX sh. Code blocks are independent fragments. Check individual commands before use.
 
 Python iterator and iterate now select iter. Use itertools for the library. Python parallel selects concurrency and multiprocessing still selects process examples. Bash iter now handles NUL-delimited filenames. Ansible dict selects map. Existing names like Go slice and Python dataclasses remain aliases.
+
+## Standalone Neovim plugin (0.9+)
+
+The repository root is a plugin. No CLI installation, YAML parser or network access is required after installation. For lazy.nvim or NvChad add this entry to your plugin list.
+
+```lua
+{
+  "thineshsubramani/cheatsheet",
+  cmd = "Sheet",
+  keys = {
+    { "<leader>sc", "<cmd>Sheet<cr>", desc = "Toggle syntax lookup" },
+  },
+}
+```
+
+For native packages clone into ~/.local/share/nvim/site/pack/local/start/cheatsheet and map the key with vim.keymap.set("n", "<leader>sc", "<cmd>Sheet<cr>"). Update with your plugin manager or git pull.
+
+Open :Sheet or :Sheet go for cond struct. Type the language explicitly in the prompt. A topic alone lists keys. Exact keys win, then prefixes. Commas split requests. A maximum of three distinct cards appears in query order. Groups show their first three members. Ctrl-D/B scrolls the results. Ctrl-U clears the query. Esc, Enter or Ctrl-G closes and returns to your edit. Reopening restores the last query in this session. Snippets are read-only references.
+
+Try go map get, rust string split, bash fd-open, go test bench or tf l6. Use map ops, string ops, arr ops or file ops for a family. See [AGENTS.md](AGENTS.md) for level definitions and authoring rules.

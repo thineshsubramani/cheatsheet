@@ -12,7 +12,6 @@
 
 - name: string
   alias:
-  - string-ops
   - str
   - s
   - strings
@@ -337,7 +336,6 @@
 
 - name: trap
   alias:
-  - signal
   - sig
   syntax: |
     trap "echo Interrupted" SIGINT
@@ -507,3 +505,242 @@
     printf 'insertion index=%d\n' "$lo"
   description: Sorted ascending input. Find the first index with value >= 3 in O(log n) comparisons and O(1) auxiliary
     space.
+
+- name: map-get
+  alias:
+  - map get
+  - dict get
+  syntax: |
+    printf '%s\n' "${ports[api]-80}"  # default only if unset
+
+- name: map-set
+  alias:
+  - map set
+  - dict set
+  syntax: |
+    declare -A ports=()
+    ports[api]=443
+
+- name: map-exists
+  alias:
+  - map exists
+  - dict exists
+  syntax: |
+    if [[ ${ports[api]+yes} ]]; then printf 'present\n'; fi
+
+- name: map-delete
+  alias:
+  - map delete
+  - dict delete
+  syntax: |
+    unset 'ports[api]'
+
+- name: string-split
+  alias:
+  - string split
+  - str split
+  syntax: |
+    IFS=, read -r -a parts <<< "api,web"
+
+- name: string-join
+  alias:
+  - string join
+  - str join
+  syntax: |
+    xs=(api web)
+    (IFS=,; printf '%s\n' "${xs[*]}")
+
+- name: string-replace
+  alias:
+  - string replace
+  - str replace
+  syntax: |
+    printf '%s\n' "${s//old/new}"
+
+- name: arr-sort
+  alias:
+  - arr sort
+  - array sort
+  syntax: |
+    # Numeric, one value per line
+    mapfile -t sorted < <(printf '%s\n' "${xs[@]}" | sort -n)
+
+- name: arr-reverse
+  alias:
+  - arr reverse
+  - array reverse
+  syntax: |
+    # Dense array
+    rev=()
+    for ((i=${#xs[@]}-1; i>=0; i--)); do rev+=("${xs[i]}"); done
+
+- name: slc-append
+  alias:
+  - slc append
+  syntax: |
+    xs+=("api node")
+
+- name: file-read
+  alias:
+  - file read
+  syntax: |
+    mapfile -t lines < "$path"  # strips trailing newlines
+
+- name: file-write
+  alias:
+  - file write
+  syntax: |
+    printf '%s\n' "$data" > "$path"  # overwrites
+
+- name: cond-switch
+  alias:
+  - cond switch
+  syntax: |
+    case "$code" in
+        200|204) echo ok ;;
+        *) echo unexpected ;;
+    esac
+
+- name: func-return
+  alias:
+  - func return
+  syntax: |
+    # stdout carries data, return carries status
+    lookup() { [[ $# -gt 0 ]] || return 1; printf '%s\n' "$1"; }
+    if value=$(lookup api); then printf '%s\n' "$value"; fi
+
+- name: json-encode
+  alias:
+  - json encode
+  syntax: |
+    # Requires jq
+    jq -n --arg name "$host" '{name:$name}'
+
+- name: json-decode
+  alias:
+  - json decode
+  syntax: |
+    jq -er '.port // error("missing port")' config.json
+
+- name: test-unit
+  alias:
+  - test unit
+  syntax: |
+    # Exit nonzero on regression
+    normalize() { printf '%s' "${1,,}"; }
+    [[ $(normalize API) == api ]] || exit 1
+
+- name: fd-open
+  alias:
+  - fd open
+  syntax: |
+    exec {fd}< "$path" || exit 1
+    IFS= read -r line <&"$fd" || :
+    exec {fd}<&-
+
+- name: signal
+  alias: []
+  syntax: |
+    # Standalone script, preserve conventional exit status
+    trap 'exit 130' INT
+    trap 'exit 143' TERM
+    trap 'printf "stopping\n" >&2' EXIT
+
+- name: buffer
+  alias: []
+  syntax: |
+    # Stream in batches, Bash 4+
+    while mapfile -t -n 128 batch && (( ${#batch[@]} )); do
+        printf '%s\n' "${batch[@]}"
+    done < "$path"
+
+- name: l1
+  alias:
+  - fundamentals
+  include:
+  - var
+  - string
+  - char
+  - arr
+  - slc
+  - map
+  - for
+  - while
+  - cond
+  - struct
+  - func
+
+- name: l2
+  alias:
+  - structures
+  include:
+  - arr
+  - slc
+  - map
+  - stack
+  - queue
+
+- name: l3
+  alias:
+  - practical
+  include:
+  - file-read
+  - file-write
+  - json-encode
+  - json-decode
+
+- name: l4
+  alias:
+  - patterns
+  include:
+  - nameref
+  - regex
+  - expand
+
+- name: l5
+  alias:
+  - production
+  include:
+  - lock
+  - retry-loop
+  - test-unit
+  - concurrency
+
+- name: l6
+  alias:
+  - systems
+  include:
+  - fd-open
+  - signal
+  - buffer
+
+- name: map-ops
+  alias:
+  - map ops
+  include:
+  - map-get
+  - map-set
+  - map-exists
+  - map-delete
+
+- name: arr-ops
+  alias:
+  - arr ops
+  include:
+  - arr-sort
+  - arr-reverse
+
+- name: string-ops
+  alias:
+  - string ops
+  include:
+  - string-split
+  - string-join
+  - string-replace
+
+- name: file-ops
+  alias:
+  - file ops
+  include:
+  - file-read
+  - file-write

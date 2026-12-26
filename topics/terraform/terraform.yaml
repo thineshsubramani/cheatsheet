@@ -258,3 +258,226 @@
       to   = aws_instance.api
     }
   description: Moved
+
+- name: map-get
+  alias:
+  - map get
+  - dict get
+  syntax: |
+    lookup(var.ports, "api", 80)
+
+- name: map-set
+  alias:
+  - map set
+  - dict set
+  syntax: |
+    merge(var.ports, { api = 443 })
+
+- name: map-exists
+  alias:
+  - map exists
+  - dict exists
+  syntax: |
+    contains(keys(var.ports), "api")
+
+- name: map-delete
+  alias:
+  - map delete
+  - dict delete
+  syntax: |
+    { for k, v in var.ports : k => v if k != "api" }
+
+- name: string-split
+  alias:
+  - string split
+  - str split
+  syntax: |
+    split(",", "api,web")
+
+- name: string-join
+  alias:
+  - string join
+  - str join
+  syntax: |
+    join(",", ["api", "web"])
+
+- name: string-replace
+  alias:
+  - string replace
+  - str replace
+  syntax: |
+    replace("api-old", "old", "new")
+
+- name: arr-sort
+  alias:
+  - arr sort
+  - array sort
+  syntax: |
+    sort(["web", "api"]) # lexical
+
+- name: arr-reverse
+  alias:
+  - arr reverse
+  - array reverse
+  syntax: |
+    reverse([1, 2, 3])
+
+- name: slc-append
+  alias:
+  - slc append
+  syntax: |
+    concat(var.ports, [443]) # list input
+
+- name: file-read
+  alias:
+  - file read
+  syntax: |
+    file("${path.module}/config.txt")
+
+- name: file-write
+  alias:
+  - file write
+  syntax: |
+    # Requires hashicorp/local. Avoid writing secrets.
+    resource "local_file" "example" {
+      filename = "${path.module}/example.txt"
+      content  = "hello"
+    }
+
+- name: cond-switch
+  alias:
+  - cond switch
+  syntax: |
+    lookup({ "200" = "ok", "204" = "ok" }, tostring(var.code), "unexpected")
+
+- name: func-return
+  alias:
+  - func return
+  syntax: |
+    # Module output, Terraform has no user-defined HCL function return statement
+    output "endpoint" { value = { name = "api", port = 443 } }
+
+- name: json-encode
+  alias:
+  - json encode
+  syntax: |
+    jsonencode({ name = "api", port = 443 })
+
+- name: json-decode
+  alias:
+  - json decode
+  syntax: |
+    jsondecode(file("${path.module}/config.json"))
+
+- name: aws-tags
+  alias:
+  - aws tags
+  syntax: |
+    # Inside an AWS resource supporting tags
+    tags = merge(var.common_tags, { Name = "api" })
+
+- name: gcp-labels
+  alias:
+  - gcp labels
+  syntax: |
+    # Inside a Google Compute Engine instance
+    labels = merge(var.common_labels, { service = "api" })
+
+- name: test-unit
+  alias:
+  - test unit
+  syntax: |
+    # example.tftest.hcl, Terraform 1.6+, assumes output.port
+    run "valid_port" {
+      command = plan
+      assert {
+        condition = output.port == 443
+        error_message = "Expected HTTPS port."
+      }
+    }
+
+- name: l1
+  alias:
+  - fundamentals
+  include:
+  - var
+  - string
+  - char
+  - arr
+  - slc
+  - map
+  - for
+  - while
+  - cond
+  - struct
+  - func
+
+- name: l2
+  alias:
+  - structures
+  include:
+  - arr
+  - slc
+  - map
+  - for_each
+
+- name: l3
+  alias:
+  - practical
+  include:
+  - file-read
+  - file-write
+  - json-encode
+  - json-decode
+
+- name: l4
+  alias:
+  - patterns
+  include:
+  - dynamic
+  - moved
+
+- name: l5
+  alias:
+  - production
+  include:
+  - test-unit
+  - validation
+
+- name: l6
+  alias:
+  - systems
+  include:
+  - aws-tags
+  - gcp-labels
+
+- name: map-ops
+  alias:
+  - map ops
+  include:
+  - map-get
+  - map-set
+  - map-exists
+  - map-delete
+
+- name: arr-ops
+  alias:
+  - arr ops
+  include:
+  - arr-sort
+  - arr-reverse
+
+- name: string-ops
+  alias:
+  - string ops
+  include:
+  - string-split
+  - string-join
+  - string-replace
+
+- name: file-ops
+  alias:
+  - file ops
+  include:
+  - file-read
+  - file-write

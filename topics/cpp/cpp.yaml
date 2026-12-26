@@ -392,3 +392,215 @@
     bool found = it != xs.end() && *it == 3;
   description: Sorted ascending input. Find the first index with value >= 3 in O(log n) comparisons and O(1) auxiliary
     space.
+
+- name: map-get
+  alias:
+  - map get
+  - dict get
+  syntax: |
+    if (auto it = m.find("api"); it != m.end()) std::cout << it->second;
+
+- name: map-set
+  alias:
+  - map set
+  - dict set
+  syntax: |
+    std::unordered_map<std::string, int> m;
+    m.insert_or_assign("api", 443);
+
+- name: map-exists
+  alias:
+  - map exists
+  - dict exists
+  syntax: |
+    bool present = m.contains("api"); // C++20
+
+- name: map-delete
+  alias:
+  - map delete
+  - dict delete
+  syntax: |
+    auto removed = m.erase("api");
+
+- name: string-split
+  alias:
+  - string split
+  - str split
+  syntax: |
+    std::istringstream in("api,web");
+    for (std::string s; std::getline(in, s, ','); ) std::cout << s;
+
+- name: string-join
+  alias:
+  - string join
+  - str join
+  syntax: |
+    std::string line;
+    for (size_t i = 0; i < xs.size(); ++i) { if (i) line += ','; line += xs[i]; }
+
+- name: string-replace
+  alias:
+  - string replace
+  - str replace
+  syntax: |
+    if (auto p = s.find("old"); p != std::string::npos) s.replace(p, 3, "new");
+
+- name: arr-sort
+  alias:
+  - arr sort
+  - array sort
+  syntax: |
+    std::sort(xs.begin(), xs.end());
+
+- name: arr-reverse
+  alias:
+  - arr reverse
+  - array reverse
+  syntax: |
+    std::reverse(xs.begin(), xs.end());
+
+- name: slc-append
+  alias:
+  - slc append
+  syntax: |
+    std::vector<int> xs;
+    xs.push_back(42);
+
+- name: file-read
+  alias:
+  - file read
+  syntax: |
+    std::ifstream in(path);
+    if (!in) throw std::runtime_error("open");
+    for (std::string line; std::getline(in, line); ) std::cout << line;
+
+- name: file-write
+  alias:
+  - file write
+  syntax: |
+    std::ofstream out(path); // overwrites
+    out << data; out.close();
+    if (!out) throw std::runtime_error("write");
+
+- name: cond-switch
+  alias:
+  - cond switch
+  syntax: |
+    switch (code) { case 200: case 204: break; default: throw std::runtime_error("status"); }
+
+- name: func-return
+  alias:
+  - func return
+  syntax: |
+    std::pair<int, bool> pair_of(int n) { return {n, n > 0}; }
+
+- name: test-unit
+  alias:
+  - test unit
+  syntax: |
+    #include <cassert>
+    int main() { assert(2 + 2 == 4); }
+
+- name: buffer
+  alias: []
+  syntax: |
+    std::array<char, 4096> buf{};
+    while (in.read(buf.data(), buf.size()) || in.gcount()) {
+        out.write(buf.data(), in.gcount());
+    }
+    if (in.bad() || !out) throw std::runtime_error("I/O");
+
+- name: atomic
+  alias: []
+  syntax: |
+    std::atomic<unsigned> hits{0};
+    hits.fetch_add(1, std::memory_order_relaxed); // independent counter only
+
+- name: l1
+  alias:
+  - fundamentals
+  include:
+  - var
+  - string
+  - char
+  - arr
+  - slc
+  - map
+  - for
+  - while
+  - cond
+  - struct
+  - func
+
+- name: l2
+  alias:
+  - structures
+  include:
+  - arr
+  - slc
+  - map
+  - stack
+  - queue
+  - vector
+
+- name: l3
+  alias:
+  - practical
+  include:
+  - file-read
+  - file-write
+  - filesystem
+
+- name: l4
+  alias:
+  - patterns
+  include:
+  - template
+  - concept
+  - atomic
+
+- name: l5
+  alias:
+  - production
+  include:
+  - test-unit
+  - cleanup
+  - concurrency
+
+- name: l6
+  alias:
+  - systems
+  include:
+  - buffer
+  - thread
+
+- name: map-ops
+  alias:
+  - map ops
+  include:
+  - map-get
+  - map-set
+  - map-exists
+  - map-delete
+
+- name: arr-ops
+  alias:
+  - arr ops
+  include:
+  - arr-sort
+  - arr-reverse
+
+- name: string-ops
+  alias:
+  - string ops
+  include:
+  - string-split
+  - string-join
+  - string-replace
+
+- name: file-ops
+  alias:
+  - file ops
+  include:
+  - file-read
+  - file-write

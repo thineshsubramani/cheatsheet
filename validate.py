@@ -55,3 +55,9 @@ for name in coding:
     if name == "nodejs":
         for key in core + advanced + ["stack", "queue", "bs"]:
             assert keys[key] == js[key], ("Node.js syntax drift", key)
+    for key in ("map get", "map set", "map exists", "map delete", "string split",
+                "string join", "string replace", "arr sort", "arr reverse",
+                "slc append", "file read", "file write", "cond switch", "func return"):
+        assert keys[key] is keys[key.replace(" ", "-")], (name, key)
+    for level in range(1, 7):
+        assert keys[f"l{level}"]["include"], name

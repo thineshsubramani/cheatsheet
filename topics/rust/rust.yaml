@@ -464,3 +464,254 @@
     let found = xs.get(i) == Some(&3);
   description: Sorted ascending input. Find the first index with value >= 3 in O(log n) comparisons and O(1) auxiliary
     space.
+
+- name: map-get
+  alias:
+  - map get
+  - dict get
+  syntax: |
+    if let Some(v) = m.get("api") { println!("{v}"); }
+
+- name: map-set
+  alias:
+  - map set
+  - dict set
+  syntax: |
+    let mut m = std::collections::HashMap::new();
+    m.insert(String::from("api"), 443);
+
+- name: map-exists
+  alias:
+  - map exists
+  - dict exists
+  syntax: |
+    let exists = m.contains_key("api");
+
+- name: map-delete
+  alias:
+  - map delete
+  - dict delete
+  syntax: |
+    let removed = m.remove("api");
+
+- name: string-split
+  alias:
+  - string split
+  - str split
+  syntax: |
+    let parts: Vec<_> = "api,web".split(',').collect();
+
+- name: string-join
+  alias:
+  - string join
+  - str join
+  syntax: |
+    let line = ["api", "web"].join(",");
+
+- name: string-replace
+  alias:
+  - string replace
+  - str replace
+  syntax: |
+    let out = s.replace("old", "new");
+
+- name: arr-sort
+  alias:
+  - arr sort
+  - array sort
+  syntax: |
+    xs.sort_unstable(); // ascending, equal elements may reorder
+
+- name: arr-reverse
+  alias:
+  - arr reverse
+  - array reverse
+  syntax: |
+    xs.reverse();
+
+- name: slc-append
+  alias:
+  - slc append
+  syntax: |
+    let mut xs = vec![1, 2];
+    xs.push(42); // slices are fixed length
+
+- name: file-read
+  alias:
+  - file read
+  syntax: |
+    let data = std::fs::read_to_string(path)?;
+
+- name: file-write
+  alias:
+  - file write
+  syntax: |
+    std::fs::write(path, data)?; // overwrites
+
+- name: cond-switch
+  alias:
+  - cond switch
+  syntax: |
+    let state = match code { 200 | 204 => "ok", _ => "unexpected" };
+
+- name: func-return
+  alias:
+  - func return
+  syntax: |
+    fn pair(n: i32) -> (i32, bool) { (n, n > 0) }
+
+- name: json-encode
+  alias:
+  - json encode
+  syntax: |
+    // serde_json dependency, value implements Serialize
+    let body = serde_json::to_string(&value)?;
+
+- name: json-decode
+  alias:
+  - json decode
+  syntax: |
+    let v: serde_json::Value = serde_json::from_str(&body)?;
+    let port = v.get("port").and_then(|x| x.as_u64());
+
+- name: async-timeout
+  alias:
+  - async timeout
+  - tokio
+  syntax: |
+    // Tokio with time and runtime enabled, inside async code
+    use tokio::time::{timeout, Duration};
+    let value = timeout(Duration::from_secs(2), work()).await??;
+    // Dropping the future does not cancel detached work.
+
+- name: pin
+  alias: []
+  syntax: |
+    // Heap-pin a future before polling it through a pinned reference.
+    let mut job = Box::pin(async { 42 });
+    let result = job.as_mut().await;
+
+- name: arc
+  alias: []
+  syntax: |
+    use std::sync::{Arc, Mutex};
+    let hits = Arc::new(Mutex::new(0));
+    let shared = Arc::clone(&hits);
+    let t = std::thread::spawn(move || *shared.lock().unwrap() += 1);
+    t.join().unwrap();
+    assert_eq!(*hits.lock().unwrap(), 1);
+
+- name: socket-tcp
+  alias:
+  - socket tcp
+  syntax: |
+    use std::{net::TcpStream, time::Duration};
+    let addr = "127.0.0.1:8080".parse()?;
+    let stream = TcpStream::connect_timeout(&addr, Duration::from_secs(2))?;
+    stream.set_read_timeout(Some(Duration::from_secs(3)))?;
+
+- name: buffer
+  alias: []
+  syntax: |
+    use std::io::{BufRead, BufReader};
+    for line in BufReader::new(file).lines() { println!("{}", line?); }
+
+- name: heap
+  alias: []
+  syntax: |
+    use std::{cmp::Reverse, collections::BinaryHeap};
+    let mut q = BinaryHeap::new();
+    q.push(Reverse(42)); // min-heap
+    let first = q.pop().map(|Reverse(v)| v);
+
+- name: l1
+  alias:
+  - fundamentals
+  include:
+  - var
+  - string
+  - char
+  - arr
+  - slc
+  - map
+  - for
+  - while
+  - cond
+  - struct
+  - func
+
+- name: l2
+  alias:
+  - structures
+  include:
+  - arr
+  - slc
+  - map
+  - stack
+  - queue
+  - heap
+
+- name: l3
+  alias:
+  - practical
+  include:
+  - file-read
+  - file-write
+  - json-encode
+  - json-decode
+
+- name: l4
+  alias:
+  - patterns
+  include:
+  - borrow
+  - lifetime
+  - trait
+  - arc
+  - pin
+
+- name: l5
+  alias:
+  - production
+  include:
+  - concurrency
+  - async-timeout
+  - test
+
+- name: l6
+  alias:
+  - systems
+  include:
+  - socket-tcp
+  - buffer
+
+- name: map-ops
+  alias:
+  - map ops
+  include:
+  - map-get
+  - map-set
+  - map-exists
+  - map-delete
+
+- name: arr-ops
+  alias:
+  - arr ops
+  include:
+  - arr-sort
+  - arr-reverse
+
+- name: string-ops
+  alias:
+  - string ops
+  include:
+  - string-split
+  - string-join
+  - string-replace
+
+- name: file-ops
+  alias:
+  - file ops
+  include:
+  - file-read
+  - file-write

@@ -636,15 +636,10 @@
   alias: []
   syntax: |
     from functools import lru_cache
-  description: Cache
-
-- name: lru_cache(maxsize=128)
-  alias: []
-  syntax: |
+    @lru_cache(maxsize=128)
     def normalize(host: str) -> str:
         return host.strip().lower()
-    print(normalize(" API "), normalize.cache_info())
-  description: Lru_cache(maxsize=128)
+  description: Bounded memoization
 
 - name: binary-search
   alias:
@@ -657,3 +652,231 @@
     found = i < len(xs) and xs[i] == 3
   description: Sorted ascending input. Find the first index with value >= 3 in O(log n) comparisons and O(1) auxiliary
     space.
+
+- name: map-get
+  alias:
+  - map get
+  - dict get
+  syntax: |
+    value = m.get("api", 80)
+
+- name: map-set
+  alias:
+  - map set
+  - dict set
+  syntax: |
+    m = {}
+    m["api"] = 443
+
+- name: map-exists
+  alias:
+  - map exists
+  - dict exists
+  syntax: |
+    if "api" in m: print(m["api"])
+
+- name: map-delete
+  alias:
+  - map delete
+  - dict delete
+  syntax: |
+    old = m.pop("api", None)
+
+- name: string-split
+  alias:
+  - string split
+  - str split
+  syntax: |
+    parts = "api,web".split(",")
+
+- name: string-join
+  alias:
+  - string join
+  - str join
+  syntax: |
+    line = ",".join(["api", "web"])
+
+- name: string-replace
+  alias:
+  - string replace
+  - str replace
+  syntax: |
+    out = s.replace("old", "new")
+
+- name: arr-sort
+  alias:
+  - arr sort
+  - array sort
+  syntax: |
+    xs.sort()  # in place, sorted(xs) returns a new list
+
+- name: arr-reverse
+  alias:
+  - arr reverse
+  - array reverse
+  syntax: |
+    xs.reverse()
+
+- name: slc-append
+  alias:
+  - slc append
+  syntax: |
+    xs.append(42)
+
+- name: file-read
+  alias:
+  - file read
+  syntax: |
+    from pathlib import Path
+    data = Path(path).read_text(encoding="utf-8")
+
+- name: file-write
+  alias:
+  - file write
+  syntax: |
+    from pathlib import Path
+    Path(path).write_text(data, encoding="utf-8")  # overwrites
+
+- name: cond-switch
+  alias:
+  - cond switch
+  syntax: |
+    match code:  # Python 3.10+
+        case 200 | 204: print("ok")
+        case _: print("unexpected")
+
+- name: func-return
+  alias:
+  - func return
+  syntax: |
+    def pair(n):
+        return n, n > 0
+
+- name: json-encode
+  alias:
+  - json encode
+  syntax: |
+    import json
+    body = json.dumps(data, separators=(",", ":"))
+
+- name: json-decode
+  alias:
+  - json decode
+  syntax: |
+    import json
+    data = json.loads(body)
+
+- name: test-unit
+  alias:
+  - test unit
+  syntax: |
+    import unittest
+    class TestPort(unittest.TestCase):
+        def test_numeric(self):
+            self.assertEqual(int("443"), 443)
+
+- name: buffer
+  alias: []
+  syntax: |
+    with open(path, "rb") as f:
+        while chunk := f.read(65536):
+            process(chunk)
+
+- name: socket-tcp
+  alias:
+  - socket tcp
+  syntax: |
+    import socket
+    with socket.create_connection(("localhost", 8080), timeout=2) as conn:
+        conn.sendall(b"hello\n")
+        chunk = conn.recv(4096)  # one read may be partial
+
+- name: l1
+  alias:
+  - fundamentals
+  include:
+  - var
+  - string
+  - char
+  - arr
+  - slc
+  - map
+  - for
+  - while
+  - cond
+  - struct
+  - func
+
+- name: l2
+  alias:
+  - structures
+  include:
+  - arr
+  - slc
+  - map
+  - stack
+  - queue
+  - heapq
+
+- name: l3
+  alias:
+  - practical
+  include:
+  - file-read
+  - file-write
+  - json-encode
+  - json-decode
+
+- name: l4
+  alias:
+  - patterns
+  include:
+  - decorators
+  - gen
+  - cache
+
+- name: l5
+  alias:
+  - production
+  include:
+  - test-unit
+  - profiling
+  - concurrency
+
+- name: l6
+  alias:
+  - systems
+  include:
+  - socket-tcp
+  - buffer
+
+- name: map-ops
+  alias:
+  - map ops
+  include:
+  - map-get
+  - map-set
+  - map-exists
+  - map-delete
+
+- name: arr-ops
+  alias:
+  - arr ops
+  include:
+  - arr-sort
+  - arr-reverse
+
+- name: string-ops
+  alias:
+  - string ops
+  include:
+  - string-split
+  - string-join
+  - string-replace
+
+- name: file-ops
+  alias:
+  - file ops
+  include:
+  - file-read
+  - file-write
