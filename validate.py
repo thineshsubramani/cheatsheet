@@ -31,3 +31,27 @@ for language in languages:
             assert key in by_key, (language["name"], key)
         assert "for" in by_key["loop"]["include"]
     print(language["name"], len(cards))
+
+# Every coding topic must expose the same ordered primary keys in help.
+coding = "golang rust c cpp python javascript nodejs bash terraform ansible".split()
+core = "var string char arr slc map for while loop cond struct func".split()
+advanced = "error iter sort concurrency cleanup".split()
+topics = {row["name"]: row["database"] for row in languages}
+for name in coding:
+    cards = load(topics[name])
+    keys = index(cards)
+    assert [x["name"] for x in cards[:17]] == core + advanced, name
+    assert keys["core"]["include"] == [k for k in core if k != "loop"], name
+    assert keys["adv"]["include"][:5] == advanced, name
+    assert {"for", "while"} <= set(keys["loop"]["include"]), name
+    for short, target in zip("str array slice dict if fn loops err parallel iterator adv".split(),
+                             "string arr slc map cond func loop error concurrency iter advanced".split()):
+        assert keys[short] is keys[target], (name, short)
+    if name not in ("terraform", "ansible"):
+        assert keys["ds"]["include"] == ["arr", "slc", "map", "stack", "queue"], name
+        assert keys["bs"]["name"] == "binary-search", name
+    if name == "javascript":
+        js = keys
+    if name == "nodejs":
+        for key in core + advanced + ["stack", "queue", "bs"]:
+            assert keys[key] == js[key], ("Node.js syntax drift", key)

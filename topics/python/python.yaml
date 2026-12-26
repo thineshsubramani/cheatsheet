@@ -1,18 +1,41 @@
-- name: vars
-  alias: [variables, assign, data, var]
+- name: var
+  alias:
+  - vars
+  - variables
+  - assign
+  - data
+  - variable
   syntax: |
     x = 10               # int var
     y = "hello"          # string var
     pi = 3.14            # float var
   description: Variable assignment basics
 
-- name: ls
+- name: string
   alias:
+  - str
+  - strings
+  syntax: |
+    s = " api ".strip().upper()
+    print(f"host={s}")
+  description: String
+
+- name: char
+  alias:
+  - chars
+  syntax: |
+    s = "api"
+    first = s[:1]  # empty string for empty input
+  description: Char
+
+- name: arr
+  alias:
+  - ls
   - list
   - files
   - dir
-  - arr
   - array
+  - arrays
   syntax: |
     lst = [1, 2, 3]      # define list
     lst.append(4)        # add element at end
@@ -20,8 +43,22 @@
     lst[1] = 10          # modify element
   description: Python lists basics
 
-- name: dict
-  alias: [map, hash, keyval]
+- name: slc
+  alias:
+  - slice
+  - slices
+  syntax: |
+    xs = [10, 20, 30, 40]
+    middle = xs[1:3]  # [20, 30], stop excluded
+    reverse = xs[::-1]
+  description: Slc
+
+- name: map
+  alias:
+  - dict
+  - hash
+  - keyval
+  - hashmap
   syntax: |
     d = {'a': 1, 'b': 2} # define dict
     d['c'] = 3           # add key-value
@@ -29,33 +66,55 @@
     val = d.get('b', 0)  # safe get key
   description: Python dictionaries basics
 
-- name: tuple
-  alias: [immutable, pack, unpack]
-  syntax: |
-    t = (1, 2, 3)        # define immutable tuple
-    a, b, c = t          # unpack tuple
-  description: Tuple and unpacking basics
-
-- name: set
-  alias: [unique, collection]
-  syntax: |
-    s = {1, 2, 3}        # define unique set
-    s.add(4)             # add element
-    s.remove(2)          # remove element
-  description: Set basics
-
-- name: if_else
+- name: for
   alias:
+  - for_loop
+  syntax: |
+    for i, v in enumerate(xs): print(i, v)
+    for k, v in d.items(): print(k, v)
+  description: For
+
+- name: while
+  alias:
+  - while_loop
+  syntax: |
+    while n > 0:
+        n -= 1
+  description: While
+
+- name: loop
+  alias:
+  - loops
+  - looops
+  include:
+  - for
+  - while
+
+- name: cond
+  alias:
+  - if_else
   - branch
   - condition
   - if
   - else
-  - cond
   syntax: |
     if x > 0: print("Pos")
     elif x == 0: print("Zero")
     else: print("Neg")
   description: Simple if-elif-else statement
+
+- name: struct
+  alias:
+  - dataclasses
+  - structs
+  syntax: |
+    from dataclasses import dataclass
+
+    @dataclass
+    class Point:
+        x: int
+        y: int
+  description: Data classes basics
 
 - name: func
   alias:
@@ -71,6 +130,150 @@
     res = add(2, 3)      # function call
   description: Python functions basics
 
+- name: error
+  alias:
+  - exceptions
+  - try
+  - catch
+  - err
+  - errors
+  syntax: |
+    try:
+        x = 1 / 0            # risky code
+    except ZeroDivisionError:
+        print("Divide by zero!")
+    finally:
+        print("Always runs")
+  description: Exception handling basics
+
+- name: iter
+  alias:
+  - iterate
+  - iterator
+  syntax: |
+    def batches(rows, size):
+        from itertools import islice
+        if size <= 0:
+            raise ValueError("positive size required")
+        it = iter(rows)
+        while batch := list(islice(it, size)):
+            yield batch  # O(size) extra space
+  description: Iter
+
+- name: sort
+  alias:
+  - sorting
+  syntax: |
+    rows = [{"latency": 8}, {"latency": 3}]
+    fastest = sorted(rows, key=lambda row: row["latency"])
+    rows.sort(key=lambda row: row["latency"], reverse=True)
+  description: Sort
+
+- name: concurrency
+  alias:
+  - parallel
+  syntax: |
+    import asyncio
+    async def load(ids, fetch):
+        gate = asyncio.Semaphore(8)
+        async def one(i):
+            async with gate:
+                return await fetch(i)
+        async with asyncio.TaskGroup() as group:  # Python 3.11+
+            tasks = [group.create_task(one(i)) for i in ids]
+        return [t.result() for t in tasks]  # O(n) tasks, 8 active calls
+  description: Concurrency
+
+- name: cleanup
+  alias:
+  - clean-up
+  syntax: |
+    from contextlib import ExitStack
+    with ExitStack() as stack:
+        files = [stack.enter_context(open(p, encoding="utf8")) for p in paths]
+        headers = [f.readline() for f in files]
+  description: Cleanup
+
+- name: stack
+  alias:
+  - lifo
+  syntax: |
+    s = [1, 2]
+    s.append(3)
+    if s:
+        top = s.pop()
+  description: Stack
+
+- name: queue
+  alias:
+  - fifo
+  syntax: |
+    from collections import deque
+    q = deque([1, 2])
+    q.append(3)
+    if q:
+        first = q.popleft()  # O(1)
+  description: Queue
+
+- name: core
+  alias:
+  - basics-syntax
+  include:
+  - var
+  - string
+  - char
+  - arr
+  - slc
+  - map
+  - for
+  - while
+  - cond
+  - struct
+  - func
+
+- name: advanced
+  alias:
+  - adv
+  include:
+  - error
+  - iter
+  - sort
+  - concurrency
+  - cleanup
+  - pattern
+  - cache
+  - binary-search
+
+- name: collections
+  alias:
+  - ds
+  include:
+  - arr
+  - slc
+  - map
+  - stack
+  - queue
+
+- name: tuple
+  alias:
+  - immutable
+  - pack
+  - unpack
+  syntax: |
+    t = (1, 2, 3)        # define immutable tuple
+    a, b, c = t          # unpack tuple
+  description: Tuple and unpacking basics
+
+- name: set
+  alias:
+  - unique
+  - collection
+  syntax: |
+    s = {1, 2, 3}        # define unique set
+    s.add(4)             # add element
+    s.remove(2)          # remove element
+  description: Set basics
+
 - name: lambda
   alias:
   - anon
@@ -81,14 +284,22 @@
   description: Lambda functions
 
 - name: list_comp
-  alias: [comprehension, filter, lsloop, listloop, lscomp]
+  alias:
+  - comprehension
+  - filter
+  - lsloop
+  - listloop
+  - lscomp
   syntax: |
     squares = [x*x for x in range(5)]          # list comp
     evens = [x for x in range(10) if x%2==0]  # filtered list
   description: List comprehensions
 
 - name: gen
-  alias: [generator, lazy, yield]
+  alias:
+  - generator
+  - lazy
+  - yield
   syntax: |
     def gen():
         yield 1          # yield item
@@ -99,7 +310,10 @@
   description: Generators
 
 - name: class
-  alias: [oop, object, method]
+  alias:
+  - oop
+  - object
+  - method
   syntax: |
     class Person:
         def __init__(self, name):      # constructor
@@ -132,7 +346,10 @@
   description: Function decorators basics
 
 - name: async
-  alias: [asyncio, coroutine, await]
+  alias:
+  - asyncio
+  - coroutine
+  - await
   syntax: |
     import asyncio
 
@@ -144,19 +361,11 @@
     asyncio.run(hello())  # run coroutine
   description: Async/await basics
 
-- name: exceptions
-  alias: [try, catch, error]
-  syntax: |
-    try:
-        x = 1 / 0            # risky code
-    except ZeroDivisionError:
-        print("Divide by zero!")
-    finally:
-        print("Always runs")
-  description: Exception handling basics
-
 - name: file_io
-  alias: [read, write, file]
+  alias:
+  - read
+  - write
+  - file
   syntax: |
     with open('file.txt', 'r') as f:     # read file
         data = f.read()
@@ -180,21 +389,28 @@
   description: Set comprehension
 
 - name: context_manager
-  alias: [with, resource, safe]
+  alias:
+  - with
+  - resource
+  - safe
   syntax: |
     with open('file.txt') as f:          # context manager
         data = f.read()
   description: Resource management
 
 - name: typing
-  alias: [typehint, annotation]
+  alias:
+  - typehint
+  - annotation
   syntax: |
     def add(a: int, b: int) -> int:      # type hints
         return a + b
   description: Static typing hints
 
 - name: threading
-  alias: [concurrent, thread]
+  alias:
+  - concurrent
+  - thread
   syntax: |
     import threading
 
@@ -207,7 +423,8 @@
   description: Basic threading
 
 - name: multiprocessing
-  alias: [process, parallel]
+  alias:
+  - process
   syntax: |
     from multiprocessing import Process
 
@@ -219,19 +436,23 @@
     p.join()
   description: Basic multiprocessing
 
-- name: regex
-  alias: [regex, re, pattern]
+- name: pattern
+  alias:
+  - regex
+  - regex
+  - re
   syntax: |
-    import re
-
-    pattern = r'\d+'
-    match = re.search(pattern, 'abc123')
-    if match:
-        print(match.group())           # prints '123'
-  description: Regular expressions basics
+    match event:  # Python 3.10+
+        case {"status": int(code)} if code >= 500:
+            print("server error", code)
+        case _:
+            pass
+  description: Pattern
 
 - name: json
-  alias: [serialize, deserialize]
+  alias:
+  - serialize
+  - deserialize
   syntax: |
     import json
 
@@ -241,7 +462,8 @@
   description: JSON handling
 
 - name: itertools
-  alias: [tools, iterator]
+  alias:
+  - tools
   syntax: |
     import itertools
 
@@ -262,20 +484,10 @@
         return fib(n-1) + fib(n-2)
   description: functools utilities
 
-- name: dataclasses
-  alias:
-  - struct
-  syntax: |
-    from dataclasses import dataclass
-
-    @dataclass
-    class Point:
-        x: int
-        y: int
-  description: Data classes basics
-
 - name: memory_profiler
-  alias: [profile, memory]
+  alias:
+  - profile
+  - memory
   syntax: |
     from memory_profiler import profile
 
@@ -295,7 +507,6 @@
 - name: multiprocessing_queue
   alias:
   - mp
-  - queue
   syntax: |
     from multiprocessing import Process, Queue
 
@@ -310,7 +521,9 @@
   description: Inter-process communication
 
 - name: profiling
-  alias: [cProfile, optimize]
+  alias:
+  - cProfile
+  - optimize
   syntax: |
     import cProfile
 
@@ -322,7 +535,10 @@
   description: Code profiling basics
 
 - name: socket
-  alias: [network, tcp, udp]
+  alias:
+  - network
+  - tcp
+  - udp
   syntax: |
     import socket
 
@@ -334,7 +550,9 @@
   description: Basic TCP socket client
 
 - name: subprocess
-  alias: [shell, exec]
+  alias:
+  - shell
+  - exec
   syntax: |
     import subprocess
 
@@ -369,7 +587,9 @@
   description: CSV file reading
 
 - name: heapq
-  alias: [heap, priority]
+  alias:
+  - heap
+  - priority
   syntax: |
     import heapq
 
@@ -380,7 +600,10 @@
   description: Heap queue (priority queue)
 
 - name: weakref
-  alias: [weak, reference, gc]
+  alias:
+  - weak
+  - reference
+  - gc
   syntax: |
     import weakref
 
@@ -393,7 +616,9 @@
   description: Weak references
 
 - name: contextlib
-  alias: [context, manager]
+  alias:
+  - context
+  - manager
   syntax: |
     from contextlib import contextmanager
 
@@ -407,48 +632,28 @@
         print("Inside")
   description: Custom context managers
 
-- name: for
-  alias:
-  - for_loop
-  - iterate
-  syntax: |
-    for i, v in enumerate(xs): print(i, v)
-    for k, v in d.items(): print(k, v)
-  description: For
-
-- name: while
-  alias:
-  - while_loop
-  syntax: |
-    while n > 0:
-        n -= 1
-  description: While
-
-- name: slc
-  alias:
-  - slice
-  syntax: |
-    xs[1:3]
-  description: Slc
-
-- name: char
+- name: cache
   alias: []
   syntax: |
-    s[0]
-  description: Char
+    from functools import lru_cache
+  description: Cache
 
-- name: string
-  alias:
-  - str
+- name: lru_cache(maxsize=128)
+  alias: []
   syntax: |
-    s = " api ".strip().upper()
-    print(f"host={s}")
-  description: String
+    def normalize(host: str) -> str:
+        return host.strip().lower()
+    print(normalize(" API "), normalize.cache_info())
+  description: Lru_cache(maxsize=128)
 
-- name: loop
+- name: binary-search
   alias:
-  - loops
-  - looops
-  include:
-  - for
-  - while
+  - bs
+  - lower-bound
+  syntax: |
+    from bisect import bisect_left
+    xs = [1, 3, 3, 7]
+    i = bisect_left(xs, 3)
+    found = i < len(xs) and xs[i] == 3
+  description: Sorted ascending input. Find the first index with value >= 3 in O(log n) comparisons and O(1) auxiliary
+    space.

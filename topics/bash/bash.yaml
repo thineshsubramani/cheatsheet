@@ -1,29 +1,103 @@
-- name: shebang
-  alias: [start, base]
-  syntax: |
-    #!/bin/bash              # use bash shell
-    #!/bin/sh                # POSIX-compliant shell
-  description: Script interpreter declaration
-
-- name: variables
+- name: var
   alias:
+  - variables
   - vars
   - env
-  - var
+  - variable
   syntax: |
-    name="Thinesh"           # set variable
-    echo $name               # use variable
-  description: Set and use variables
+    name="api node"
+    port=${PORT:-8080}                 # fallback if unset or empty
+    printf '%s:%s\n' "$name" "$port"
+  description: Var
 
-- name: read-input
-  alias: [input]
+- name: string
+  alias:
+  - string-ops
+  - str
+  - s
+  - strings
   syntax: |
-    read -p "Enter name: " name
-    echo "Hello $name"
-  description: Read user input
+    path=/var/log/api.log
+    printf '%s\n' "${path##*/}"       # api.log
+    printf '%s\n' "${path%.*}"        # /var/log/api
+    printf '%s\n' "${path//api/web}"  # replace all
+    printf '%s\n' "${#path}"          # length
+  description: String
 
-- name: conditionals
-  alias: [if, ifelse, cond, condition]
+- name: char
+  alias:
+  - chars
+  syntax: |
+    s="api"
+    printf '%s\n' "${s:0:1}"
+  description: Char
+
+- name: arr
+  alias:
+  - arrays
+  - list
+  - a
+  - array
+  syntax: |
+    xs=("api one" "api two")
+    xs+=("worker")
+    printf '%s\n' "${xs[@]}"          # preserves spaces
+    printf '%s\n' "${!xs[@]}"         # indices
+  description: Arr
+
+- name: slc
+  alias:
+  - slice
+  - slices
+  syntax: |
+    xs=(a "two words" c d)
+    part=("${xs[@]:1:2}") # start, length
+    printf '%s\n' "${part[@]}"
+  description: Slc
+
+- name: map
+  alias:
+  - associative-arrays
+  - dict
+  - hashmap
+  syntax: |
+    declare -A ports=([web]=80 [api]=443)
+    for key in "${!ports[@]}"; do
+        printf '%s=%s\n' "$key" "${ports[$key]}"
+    done
+  description: Map
+
+- name: for
+  alias: []
+  syntax: |
+    for f in ./*.log; do [[ -f "$f" ]] && printf "%s\n" "$f"; done
+    for ((i=0; i<5; i++)); do echo "$i"; done
+  description: For
+
+- name: while
+  alias: []
+  syntax: |
+    while IFS= read -r line || [[ -n $line ]]; do
+        printf '%s\n' "$line"
+    done < input.txt
+    n=0
+    until (( n == 3 )); do ((++n)); done
+  description: While
+
+- name: loop
+  alias:
+  - loops
+  - looops
+  include:
+  - for
+  - while
+
+- name: cond
+  alias:
+  - conditionals
+  - if
+  - ifelse
+  - condition
   syntax: |
     if [[ $x -gt 5 ]]; then
       echo "x > 5"
@@ -34,9 +108,18 @@
     fi
   description: Conditional logic in Bash
 
-- name: functions
+- name: struct
   alias:
-  - func
+  - structs
+  syntax: |
+    # Bash 4+ uses an associative array as a record.
+    declare -A node=([name]="api node" [port]=443)
+    printf '%s:%s\n' "${node[name]}" "${node[port]}"
+  description: Struct
+
+- name: func
+  alias:
+  - functions
   - def
   - function
   - fn
@@ -47,50 +130,184 @@
     greet "DevOps"
   description: Function definition and invocation
 
+- name: error
+  alias:
+  - err
+  - errors
+  syntax: |
+    # Inspect each exit code immediately, even with errexit enabled.
+    set -o pipefail
+    if grep -F 'ERROR' app.log | sort -u; then
+        printf 'matches found\n'
+    else
+        rc=("${PIPESTATUS[@]}")
+        printf 'grep=%s sort=%s\n' "${rc[0]}" "${rc[1]}" >&2
+        # grep 1 means no matches, 2 indicates an error.
+    fi
+  description: Error
+
+- name: iter
+  alias:
+  - iterate
+  - iterator
+  syntax: |
+    # NUL delimiters preserve filenames with spaces or newlines.
+    count=0
+    while IFS= read -r -d '' file; do
+        printf '%q\n' "$file"
+        ((++count))
+    done < <(find . -type f -name '*.log' -print0)
+    printf 'files=%d\n' "$count"
+  description: Iter
+
+- name: sort
+  alias:
+  - sorting
+  syntax: |
+    xs=(9 12 2 12)
+    mapfile -t sorted < <(printf '%s\n' "${xs[@]}" | LC_ALL=C sort -nu)
+    printf '%s\n' "${sorted[@]}"
+  description: Sort
+
+- name: concurrency
+  alias:
+  - parallel
+  syntax: |
+    # Run at most four processes per batch, wait for each exact PID.
+    pids=()
+    failed=0
+    drain() {
+        local pid
+        for pid in "${pids[@]}"; do
+            wait "$pid" || failed=1
+        done
+        pids=()
+    }
+    for file in ./*.log; do
+        [[ -f "$file" ]] || continue
+        wc -l -- "$file" &
+        pids+=("$!")
+        if (( ${#pids[@]} == 4 )); then drain; fi
+    done
+    drain
+    exit "$failed"
+  description: Concurrency
+
+- name: cleanup
+  alias:
+  - clean-up
+  syntax: |
+    # Subshell scopes the EXIT trap to this block.
+    (
+        tmp=$(mktemp) || exit 1
+        trap 'rm -f -- "$tmp"' EXIT
+        printf '%s\n' "temporary data" > "$tmp"
+        cat -- "$tmp"
+    )
+  description: Cleanup
+
+- name: stack
+  alias:
+  - lifo
+  syntax: |
+    xs=(a b)
+    xs+=(c)
+    if (( ${#xs[@]} )); then
+        printf '%s\n' "${xs[-1]}"
+        unset 'xs[-1]'
+    fi
+  description: Stack
+
+- name: queue
+  alias:
+  - fifo
+  syntax: |
+    declare -a q=()
+    head=0 tail=0
+    q[tail++]=api
+    q[tail++]=web
+    if (( head < tail )); then
+        printf '%s\n' "${q[head]}"
+        unset 'q[head]'
+        ((++head))
+    fi
+  description: Queue
+
+- name: core
+  alias:
+  - basics-syntax
+  include:
+  - var
+  - string
+  - char
+  - arr
+  - slc
+  - map
+  - for
+  - while
+  - cond
+  - struct
+  - func
+
+- name: advanced
+  alias:
+  - adv
+  include:
+  - error
+  - iter
+  - sort
+  - concurrency
+  - cleanup
+  - nameref
+  - getopts
+  - regex
+  - binary-search
+  - lock
+  - expand
+  - retry-loop
+
+- name: collections
+  alias:
+  - ds
+  include:
+  - arr
+  - slc
+  - map
+  - stack
+  - queue
+
+- name: shebang
+  alias:
+  - start
+  - base
+  syntax: |
+    #!/bin/bash              # use bash shell
+    #!/bin/sh                # POSIX-compliant shell
+  description: Script interpreter declaration
+
+- name: read-input
+  alias:
+  - input
+  syntax: |
+    read -p "Enter name: " name
+    echo "Hello $name"
+  description: Read user input
+
 - name: arithmetic
-  alias: [math, calc]
+  alias:
+  - math
+  - calc
   syntax: |
     x=$((5 + 3))             # basic arithmetic
     let x=5+3                # alt method
     expr 5 + 3               # external tool
   description: Integer math ops
 
-- name: string-ops
-  alias: [str, string, s]
-  syntax: |
-    str="hello"
-    echo ${#str}             # string length
-    echo ${str:1:3}          # substring
-    echo ${str/ll/zz}        # replace
-  description: String manipulation
-
-- name: arrays
-  alias:
-  - arr
-  - list
-  - a
-  - array
-  syntax: |
-    arr=(a b c)
-    echo ${arr[1]}           # index access
-    echo ${#arr[@]}          # array length
-    for i in "${arr[@]}"; do echo $i; done
-  description: Indexed array handling
-
-- name: associative-arrays
-  alias:
-  - dict
-  - hashmap
-  - map
-  - struct
-  syntax: |
-    declare -A kv
-    kv["env"]="prod"
-    echo ${kv["env"]}
-  description: Key-value associative arrays
-
 - name: case-switch
-  alias: [case, switch, switch-case]
+  alias:
+  - case
+  - switch
+  - switch-case
   syntax: |
     case $val in
       1) echo "one" ;;
@@ -100,14 +317,17 @@
   description: Switch-case logic
 
 - name: exec-subshell
-  alias: [subshell, exec]
+  alias:
+  - subshell
+  - exec
   syntax: |
     (cd /tmp && ls)          # subshell command
     output=$(ls -l)          # command substitution
   description: Subshell and command substitution
 
 - name: redirection
-  alias: [redir]
+  alias:
+  - redir
   syntax: |
     command > out.txt        # stdout to file
     command >> out.txt       # append
@@ -116,21 +336,26 @@
   description: Output redirection
 
 - name: trap
-  alias: [signal, sig]
+  alias:
+  - signal
+  - sig
   syntax: |
     trap "echo Interrupted" SIGINT
     trap "cleanup" EXIT
   description: Catch signals and cleanup
 
 - name: exit-status
-  alias: [ret, status]
+  alias:
+  - ret
+  - status
   syntax: |
     command
     echo $?                  # get exit code
   description: Last command's exit code
 
 - name: test-conditions
-  alias: [test]
+  alias:
+  - test
   syntax: |
     [[ -z "$var" ]]          # empty check
     [[ -n "$var" ]]          # non-empty
@@ -138,23 +363,26 @@
   description: Test expressions
 
 - name: cli-args
-  alias: [args, param]
+  alias:
+  - args
+  - param
   syntax: |
-    echo $0                 # script name
-    echo $1                 # first arg
-    echo $#                 # number of args
-    for arg in "$@"; do echo $arg; done
-  description: Access script arguments
+    printf 'script=%s argc=%s\n' "$0" "$#"
+    for arg in "$@"; do printf '<%s>\n' "$arg"; done
+  description: Cli args
 
 - name: sourcing
-  alias: [source]
+  alias:
+  - source
   syntax: |
     source ./config.sh      # include another script
     . ./env.sh              # dot sourcing
   description: Import another script into current shell
 
 - name: debug
-  alias: [trace, xtrace]
+  alias:
+  - trace
+  - xtrace
   syntax: |
     set -x                  # enable debug (trace)
     set +x                  # disable
@@ -162,14 +390,18 @@
   description: Trace and debug Bash scripts
 
 - name: error-handling
-  alias: [fail, traperr]
+  alias:
+  - fail
+  - traperr
   syntax: |
     set -euo pipefail         # strict mode: exit on error, unset vars, pipefail
     trap 'echo "Error at line $LINENO"; exit 1' ERR
   description: Safe and reliable error handling
 
 - name: log-function
-  alias: [log, logger]
+  alias:
+  - log
+  - logger
   syntax: |
     log() {
       echo "$(date '+%F %T') | $1"
@@ -178,52 +410,100 @@
   description: Timestamped logging utility
 
 - name: retry-loop
-  alias: [retry, attempts]
+  alias:
+  - retry
+  - attempts
   syntax: |
-    for i in {1..5}; do
-      curl http://localhost && break || sleep 2
+    # Retry an idempotent GET, preserve the last failure.
+    for delay in 1 2 4 8; do
+        if curl -fsS --max-time 5 http://localhost/health; then
+            exit 0
+        else
+            rc=$?
+        fi
+        if (( delay < 8 )); then sleep "$delay"; fi
     done
-  description: Retry logic with backoff
+    exit "$rc"
+  description: Retry loop
 
 - name: background-jobs
-  alias: [bg, job]
+  alias:
+  - bg
+  - job
   syntax: |
     ./heavy.sh &             # run in background
     wait $!                  # wait for bg job
   description: Run and control background tasks
 
-- name: for
-  alias:
-  - iter
-  syntax: |
-    for f in ./*.log; do [[ -f "$f" ]] && printf "%s\n" "$f"; done
-    for ((i=0; i<5; i++)); do echo "$i"; done
-  description: For
-
-- name: while
+- name: nameref
   alias: []
   syntax: |
-    while IFS= read -r line; do echo "$line"; done < input.txt
-    until test -f ready; do sleep 1; done
-  description: While
+    # Bash 4.3+, pass trusted variable names only.
+    append_value() {
+        local -n target=$1
+        target+=("$2")
+    }
+    hosts=(api)
+    append_value hosts "worker one"
+    printf '%s\n' "${hosts[@]}"
+  description: Nameref
 
-- name: slc
-  alias:
-  - slice
-  syntax: |
-    part=("${xs[@]:1:2}")
-  description: Slc
-
-- name: char
+- name: getopts
   alias: []
   syntax: |
-    echo "${s:0:1}"
-  description: Char
+    verbose=0 port=8080
+    while getopts ':vp:' opt; do
+        case "$opt" in
+            v) verbose=1 ;;
+            p) port=$OPTARG ;;
+            :) printf 'missing value: %s\n' "$OPTARG" >&2; exit 2 ;;
+            \?) printf 'unknown option: %s\n' "$OPTARG" >&2; exit 2 ;;
+        esac
+    done
+    shift "$((OPTIND - 1))"
+  description: Getopts
 
-- name: loop
+- name: regex
+  alias: []
+  syntax: |
+    line='api:443'
+    if [[ $line =~ ^([[:alnum:]_-]+):([0-9]+)$ ]]; then
+        host=${BASH_REMATCH[1]}
+        port=${BASH_REMATCH[2]}
+        printf '%s %s\n' "$host" "$port"
+    fi
+  description: Regex
+
+- name: lock
+  alias: []
+  syntax: |
+    # Linux util-linux flock. The subshell closes FD 9 automatically.
+    (
+        flock -n 9 || exit 1
+        printf 'exclusive work\n'
+    ) 9>>"$HOME/.example.lock"
+  description: Lock
+
+- name: expand
+  alias: []
+  syntax: |
+    # Default, required, prefix and suffix removal.
+    printf '%s\n' "${REGION:-us-east-1}"
+    : "${HOST:?set HOST before running}"
+    printf '%s\n' "${HOST%%.*}" "${HOST#*.}"
+  description: Expand
+
+- name: binary-search
   alias:
-  - loops
-  - looops
-  include:
-  - for
-  - while
+  - bs
+  - lower-bound
+  syntax: |
+    xs=(1 3 3 7)
+    lo=0 hi=${#xs[@]}
+    while (( lo < hi )); do
+        mid=$((lo + (hi - lo) / 2))
+        if (( xs[mid] < 3 )); then lo=$((mid + 1)); else hi=$mid; fi
+    done
+    printf 'insertion index=%d\n' "$lo"
+  description: Sorted ascending input. Find the first index with value >= 3 in O(log n) comparisons and O(1) auxiliary
+    space.

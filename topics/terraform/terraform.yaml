@@ -14,6 +14,47 @@
     output "name" { value = local.prefix }
   description: Var
 
+- name: string
+  alias:
+  - str
+  - strings
+  syntax: |
+    locals { name = "api-${lower(var.env)}" }
+  description: String
+
+- name: char
+  alias:
+  - chars
+  syntax: |
+    # A single character is a string. Use terraform console.
+    substr("api", 0, 1)
+  description: Char
+
+- name: arr
+  alias:
+  - list
+  - array
+  - arrays
+  syntax: |
+    variable "ports" { type = list(number) }
+  description: Arr
+
+- name: slc
+  alias:
+  - slice
+  - slices
+  syntax: |
+    locals { first_two = slice([1, 2, 3], 0, 2) }
+  description: Slc
+
+- name: map
+  alias:
+  - dict
+  - hashmap
+  syntax: |
+    variable "labels" { type = map(string) }
+  description: Map
+
 - name: for
   alias:
   - expression
@@ -24,6 +65,128 @@
       names = { for i, p in local.ports : "port-${i}" => p }
     }
   description: Transform a collection into a tuple or object.
+
+- name: while
+  alias: []
+  syntax: |
+    # No imperative while. Bound repetition with a collection.
+    locals { workers = [for i in range(3) : "worker-${i}"] }
+    # Use provider timeouts for readiness where supported.
+  description: While
+
+- name: loop
+  alias:
+  - loops
+  - looops
+  include:
+  - for
+  - for_each
+  - count
+  - dynamic
+  - while
+
+- name: cond
+  alias:
+  - if
+  - condition
+  - ternary
+  syntax: |
+    locals { replicas = var.env == "prod" ? 3 : 1 }
+  description: Cond
+
+- name: struct
+  alias:
+  - object
+  - structs
+  syntax: |
+    variable "node" { type = object({ name = string, port = number }) }
+  description: Struct
+
+- name: func
+  alias:
+  - fn
+  - function
+  - functions
+  syntax: |
+    # Built-in functions in terraform console
+    length(["a", "b"])
+    merge({ a = 1 }, { b = 2 })
+    try(local.config.port, 443) # assumes local.config exists
+  description: Func
+
+- name: error
+  alias:
+  - err
+  - errors
+  syntax: |
+    # try handles dynamic evaluation errors, not undeclared variables.
+    variable "config" { type = any }
+    locals { port = try(tonumber(var.config.port), 443) }
+  description: Error
+
+- name: iter
+  alias:
+  - iterate
+  - iterator
+  syntax: |
+    locals {
+      nodes = [{ name = "a", az = "east" }, { name = "b", az = "east" }]
+      by_zone = { for node in local.nodes : node.az => node.name... }
+    }
+  description: Iter
+
+- name: sort
+  alias:
+  - sorting
+  syntax: |
+    # terraform console, lexical ordering of strings
+    sort(distinct(["web", "api", "web"]))
+  description: Sort
+
+- name: concurrency
+  alias:
+  - parallel
+  syntax: |
+    # Terraform schedules independent graph operations. Limit a plan.
+    terraform plan -parallelism=4
+    terraform graph
+  description: Concurrency
+
+- name: cleanup
+  alias:
+  - clean-up
+  syntax: |
+    # Preview removal only. Review dependencies before any destructive action.
+    terraform plan -destroy
+  description: Cleanup
+
+- name: core
+  alias:
+  - basics-syntax
+  include:
+  - var
+  - string
+  - char
+  - arr
+  - slc
+  - map
+  - for
+  - while
+  - cond
+  - struct
+  - func
+
+- name: advanced
+  alias:
+  - adv
+  include:
+  - error
+  - iter
+  - sort
+  - concurrency
+  - cleanup
+  - validation
+  - moved
 
 - name: for_each
   alias:
@@ -61,63 +224,6 @@
     }
   description: Generate nested blocks allowed by the provider schema.
 
-- name: cond
-  alias:
-  - if
-  - condition
-  - ternary
-  syntax: |
-    locals { replicas = var.env == "prod" ? 3 : 1 }
-  description: Cond
-
-- name: arr
-  alias:
-  - list
-  - array
-  syntax: |
-    variable "ports" { type = list(number) }
-  description: Arr
-
-- name: struct
-  alias:
-  - object
-  syntax: |
-    variable "node" { type = object({ name = string, port = number }) }
-  description: Struct
-
-- name: map
-  alias:
-  - dict
-  syntax: |
-    variable "labels" { type = map(string) }
-  description: Map
-
-- name: slc
-  alias:
-  - slice
-  syntax: |
-    locals { first_two = slice([1, 2, 3], 0, 2) }
-  description: Slc
-
-- name: string
-  alias:
-  - str
-  syntax: |
-    locals { name = "api-${lower(var.env)}" }
-  description: String
-
-- name: func
-  alias:
-  - fn
-  - function
-  - functions
-  syntax: |
-    # Built-in functions in terraform console
-    length(["a", "b"])
-    merge({ a = 1 }, { b = 2 })
-    try(local.config.port, 443) # assumes local.config exists
-  description: Func
-
 - name: cli
   alias:
   - plan
@@ -131,12 +237,24 @@
     terraform state list
   description: Cli
 
-- name: loop
-  alias:
-  - loops
-  - looops
-  include:
-  - for
-  - for_each
-  - count
-  - dynamic
+- name: validation
+  alias: []
+  syntax: |
+    variable "port" {
+      type = number
+      validation {
+        condition     = var.port >= 1 && var.port <= 65535 && floor(var.port) == var.port
+        error_message = "Use an integer port from 1 through 65535."
+      }
+    }
+  description: Validation
+
+- name: moved
+  alias: []
+  syntax: |
+    # Rename a resource address without recreating it. Check terraform plan.
+    moved {
+      from = aws_instance.web
+      to   = aws_instance.api
+    }
+  description: Moved

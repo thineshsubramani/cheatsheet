@@ -1,19 +1,10 @@
-- name: c-basics
-  alias: [c]
-  syntax: |
-    #include <stdio.h>     // std I/O header
-
-    int main() {
-        printf("Hello, world!\n"); // print to stdout
-        return 0;
-    }
-  description: Minimal C program structure
-
-- name: variables-types
+- name: var
   alias:
+  - variables-types
   - types
-  - var
   - vars
+  - variable
+  - variables
   syntax: |
     int i = 10;             // Integer
     float f = 3.14f;        // Float
@@ -22,196 +13,48 @@
     unsigned int u = 42;    // No negative
   description: Primitive data types
 
-- name: control-flow
-  alias: [flow]
+- name: string
+  alias:
+  - str
+  - strings
   syntax: |
-    if (x > 0) { ... }      // Conditional
-    else { ... }
+    char name[] = "api";
+  description: String
 
-    for (int i = 0; i < 10; i++) { }  // Counting loop
-    while (x < 5) { }       // Condition loop
-    do { } while (x < 5);   // Post-test loop
-  description: Conditional and loop control
-
-- name: pointers
-  alias: [ptr]
+- name: char
+  alias:
+  - chars
   syntax: |
-    int a = 5;
-    int *p = &a;            // Address of a
-    *p = 10;                // Modify through pointer
-  description: Core of C memory control
+    char c = 'A';
+  description: Char
 
-- name: arrays-strings
-  alias: []
+- name: arr
+  alias:
+  - array
+  - arrays
   syntax: |
-    int arr[3] = {1, 2, 3};         // Static array
-    char name[] = "thinesh";        // Null-terminated string
-    char *dyn = malloc(10);         // Dynamic string
-  description: Arrays & char strings
+    int xs[] = {1, 2, 3};
+  description: Arr
 
-- name: structs-unions
-  alias: [struct]
+- name: slc
+  alias:
+  - slice
+  - slices
   syntax: |
-    struct Point {
-        int x, y;
-    };
+    int *p = xs + 1; // pass length separately, keep xs alive
+  description: Slc
 
-    union Data {
-        int i;
-        float f;
-    };
-  description: Data packing types
-
-- name: memory-management
-  alias: [mem, alloc]
+- name: map
+  alias:
+  - dict
+  - hashmap
   syntax: |
-    int *arr = malloc(5 * sizeof(int)); // Allocate
-    memset(arr, 0, 20);                 // Init
-    free(arr);                          // Cleanup
-  description: malloc/calloc/free/memset
-
-- name: file-io
-  alias: [file]
-  syntax: |
-    FILE *fp = fopen("data.txt", "r");
-    fscanf(fp, "%s", buf);     // Read from file
-    fclose(fp);
-  description: File open/read/close
-
-- name: preprocessor
-  alias: [macro, cpp]
-  syntax: |
-    #define PI 3.14
-    #ifdef DEBUG
-    #endif
-    #include "mylib.h"
-  description: Macros, includes, guards
-
-- name: header-files
-  alias: [h]
-  syntax: |
-    // utils.h
-    int square(int x);
-
-    // utils.c
-    int square(int x) { return x * x; }
-  description: Modularization
-
-- name: bitwise
-  alias: [bit]
-  syntax: |
-    int flags = 0x01;
-    flags |= 0x02;    // Set bit
-    flags &= ~0x01;   // Clear bit
-    if (flags & 0x02) // Check bit
-  description: Bit-level flags and logic
-
-- name: command-line-args
-  alias: [args]
-  syntax: |
-    int main(int argc, char *argv[]) {
-        printf("Arg 1: %s\n", argv[1]);
-    }
-  description: Command-line input parsing
-
-- name: makefile
-  alias: [make]
-  syntax: |
-    all:
-        gcc -o app main.c utils.c
-  description: Basic Makefile target
-
-- name: gdb-debug
-  alias: [gdb]
-  syntax: |
-    gcc -g main.c
-    gdb ./a.out
-    break main
-    run
-    print var
-  description: Debug line-by-line
-
-- name: compile-optimize
-  alias: [gcc]
-  syntax: |
-    gcc -Wall -O2 main.c -o main  // All warnings + optimization
-    gcc -std=c99 main.c           // Use C99 standard
-  description: Performance + warnings
-
-- name: memory-check
-  alias: [valgrind]
-  syntax: |
-    valgrind ./main              // Check leaks
-    valgrind --leak-check=full ./main
-  description: Leak detection tool
-
-- name: system-calls
-  alias: [syscall]
-  syntax: |
-    #include <unistd.h>
-    write(1, "yo\n", 3);         // stdout
-  description: Low-level syscall usage
-
-- name: signals
-  alias: [signal]
-  syntax: |
-    #include <signal.h>
-    void handler(int sig) { ... }
-    signal(SIGINT, handler);     // Ctrl+C handler
-  description: Handle signals like kill/INT
-
-- name: threads
-  alias: [pthread]
-  syntax: |
-    #include <pthread.h>
-    pthread_create(&tid, NULL, fn, NULL);
-    pthread_join(tid, NULL);
-  description: POSIX threading
-
-- name: networking
-  alias: [socket]
-  syntax: |
-    int sockfd = socket(AF_INET, SOCK_STREAM, 0); // TCP socket
-    bind(sockfd, ...);
-    listen(sockfd, 5);
-  description: TCP/UDP socket API
-
-- name: fork-exec
-  alias: [fork]
-  syntax: |
-    pid_t pid = fork();
-    if (pid == 0) { execl("/bin/ls", "ls", NULL); }
-  description: Process spawning and exec
-
-- name: ipc-pipe
-  alias: [ipc]
-  syntax: |
-    int fd[2];
-    pipe(fd); // fd[0]=read, fd[1]=write
-  description: Simple interprocess comm
-
-- name: mmap-sharedmem
-  alias: [mmap]
-  syntax: |
-    void *ptr = mmap(NULL, size, PROT_READ|PROT_WRITE, MAP_SHARED, fd, 0);
-  description: Shared memory mapping
-
-- name: atomic
-  alias: [atomic]
-  syntax: |
-    #include <stdatomic.h>
-    atomic_int counter;
-    atomic_fetch_add(&counter, 1);
-  description: Lock-free shared state
-
-- name: linux-c-dirs
-  alias: [dirs]
-  syntax: |
-    /usr/include/        // Header files
-    /lib/x86_64-linux-gnu/ // Compiled libraries
-    /proc/self/maps      // Memory layout of running process
-    /dev/null            // Data sink
-  description: Important C + Linux system paths
+    // C has no built-in hash map. Direct indexing for a bounded byte domain.
+    #include <limits.h>
+    size_t counts[UCHAR_MAX + 1] = {0};
+    const unsigned char *s = (const unsigned char *)"api";
+    for (; *s; ++s) ++counts[*s];
+  description: Map
 
 - name: for
   alias: []
@@ -226,27 +69,13 @@
     do { ++n; } while (n < 3);
   description: While
 
-- name: arr
+- name: loop
   alias:
-  - array
-  syntax: |
-    int xs[] = {1, 2, 3};
-  description: Arr
-
-- name: string
-  alias:
-  - str
-  syntax: |
-    char name[] = "api";
-  description: String
-
-- name: func
-  alias:
-  - fn
-  - function
-  syntax: |
-    int add(int a, int b) { return a + b; }
-  description: Func
+  - loops
+  - looops
+  include:
+  - for
+  - while
 
 - name: cond
   alias:
@@ -256,23 +85,404 @@
     if (n > 0) { --n; } else { n = 0; }
   description: Cond
 
-- name: char
-  alias: []
-  syntax: |
-    char c = 'A';
-  description: Char
-
-- name: slc
+- name: struct
   alias:
-  - slice
+  - structs-unions
+  - structs
   syntax: |
-    int *p = xs + 1; // pass length separately, keep xs alive
-  description: Slc
+    struct Point {
+        int x, y;
+    };
 
-- name: loop
+    union Data {
+        int i;
+        float f;
+    };
+  description: Data packing types
+
+- name: func
   alias:
-  - loops
-  - looops
+  - fn
+  - function
+  - functions
+  syntax: |
+    int add(int a, int b) { return a + b; }
+  description: Func
+
+- name: error
+  alias:
+  - err
+  - errors
+  syntax: |
+    FILE *f = fopen("app.log", "r");
+    if (!f) { perror("app.log"); return EXIT_FAILURE; }
+    if (fclose(f) != 0) { perror("close"); return EXIT_FAILURE; }
+  description: Error
+
+- name: iter
+  alias:
+  - iterate
+  - iterator
+  syntax: |
+    // Half-open pointer range, end is never dereferenced.
+    int xs[] = {2, 4, 6};
+    const int *end = xs + sizeof xs / sizeof *xs;
+    for (const int *p = xs; p != end; ++p) printf("%d\n", *p);
+  description: Iter
+
+- name: sort
+  alias:
+  - sorting
+  syntax: |
+    #include <stdlib.h>
+    static int cmp(const void *a, const void *b) {
+        int x = *(const int *)a, y = *(const int *)b;
+        return (x > y) - (x < y); // subtraction could overflow
+    }
+    // Inside a function: qsort(xs, n, sizeof *xs, cmp);
+  description: Sort
+
+- name: concurrency
+  alias:
+  - parallel
+  syntax: |
+    #include <pthread.h>
+    static pthread_mutex_t lock = PTHREAD_MUTEX_INITIALIZER;
+    static unsigned hits;
+    void record_hit(void) {
+        pthread_mutex_lock(&lock);
+        ++hits; // use the same lock for readers
+        pthread_mutex_unlock(&lock);
+    }
+  description: Concurrency
+
+- name: cleanup
+  alias:
+  - clean-up
+  syntax: |
+    #include <stdio.h>
+    #include <stdlib.h>
+    int first_byte(const char *path) {
+        FILE *f = fopen(path, "rb");
+        if (!f) return EOF;
+        int value = fgetc(f);
+        fclose(f);
+        return value;
+    }
+  description: Cleanup
+
+- name: stack
+  alias:
+  - lifo
+  syntax: |
+    int xs[64];
+    size_t n = 0;
+    if (n < 64) xs[n++] = 42;
+    if (n) printf("%d\n", xs[--n]);
+  description: Stack
+
+- name: queue
+  alias:
+  - fifo
+  syntax: |
+    // Circular buffer, O(1) enqueue and dequeue
+    int q[64];
+    size_t head = 0, len = 0;
+    if (len < 64) { q[(head + len) % 64] = 42; ++len; }
+    if (len) {
+        printf("%d\n", q[head]);
+        head = (head + 1) % 64;
+        --len;
+    }
+  description: Queue
+
+- name: core
+  alias:
+  - basics-syntax
   include:
+  - var
+  - string
+  - char
+  - arr
+  - slc
+  - map
   - for
   - while
+  - cond
+  - struct
+  - func
+
+- name: advanced
+  alias:
+  - adv
+  include:
+  - error
+  - iter
+  - sort
+  - concurrency
+  - cleanup
+  - callback
+  - resize
+  - binary-search
+
+- name: collections
+  alias:
+  - ds
+  include:
+  - arr
+  - slc
+  - map
+  - stack
+  - queue
+
+- name: c-basics
+  alias:
+  - c
+  syntax: |
+    #include <stdio.h>     // std I/O header
+
+    int main() {
+        printf("Hello, world!\n"); // print to stdout
+        return 0;
+    }
+  description: Minimal C program structure
+
+- name: control-flow
+  alias:
+  - flow
+  syntax: |
+    if (x > 0) { ... }      // Conditional
+    else { ... }
+
+    for (int i = 0; i < 10; i++) { }  // Counting loop
+    while (x < 5) { }       // Condition loop
+    do { } while (x < 5);   // Post-test loop
+  description: Conditional and loop control
+
+- name: pointers
+  alias:
+  - ptr
+  syntax: |
+    int a = 5;
+    int *p = &a;            // Address of a
+    *p = 10;                // Modify through pointer
+  description: Core of C memory control
+
+- name: arrays-strings
+  alias: []
+  syntax: |
+    int arr[3] = {1, 2, 3};         // Static array
+    char name[] = "thinesh";        // Null-terminated string
+    char *dyn = malloc(10);         // Dynamic string
+  description: Arrays & char strings
+
+- name: memory-management
+  alias:
+  - mem
+  - alloc
+  syntax: |
+    int *arr = malloc(5 * sizeof(int)); // Allocate
+    memset(arr, 0, 20);                 // Init
+    free(arr);                          // Cleanup
+  description: malloc/calloc/free/memset
+
+- name: file-io
+  alias:
+  - file
+  syntax: |
+    FILE *fp = fopen("data.txt", "r");
+    fscanf(fp, "%s", buf);     // Read from file
+    fclose(fp);
+  description: File open/read/close
+
+- name: preprocessor
+  alias:
+  - macro
+  - cpp
+  syntax: |
+    #define PI 3.14
+    #ifdef DEBUG
+    #endif
+    #include "mylib.h"
+  description: Macros, includes, guards
+
+- name: header-files
+  alias:
+  - h
+  syntax: |
+    // utils.h
+    int square(int x);
+
+    // utils.c
+    int square(int x) { return x * x; }
+  description: Modularization
+
+- name: bitwise
+  alias:
+  - bit
+  syntax: |
+    int flags = 0x01;
+    flags |= 0x02;    // Set bit
+    flags &= ~0x01;   // Clear bit
+    if (flags & 0x02) // Check bit
+  description: Bit-level flags and logic
+
+- name: command-line-args
+  alias:
+  - args
+  syntax: |
+    int main(int argc, char *argv[]) {
+        printf("Arg 1: %s\n", argv[1]);
+    }
+  description: Command-line input parsing
+
+- name: makefile
+  alias:
+  - make
+  syntax: |
+    all:
+        gcc -o app main.c utils.c
+  description: Basic Makefile target
+
+- name: gdb-debug
+  alias:
+  - gdb
+  syntax: |
+    gcc -g main.c
+    gdb ./a.out
+    break main
+    run
+    print var
+  description: Debug line-by-line
+
+- name: compile-optimize
+  alias:
+  - gcc
+  syntax: |
+    gcc -Wall -O2 main.c -o main  // All warnings + optimization
+    gcc -std=c99 main.c           // Use C99 standard
+  description: Performance + warnings
+
+- name: memory-check
+  alias:
+  - valgrind
+  syntax: |
+    valgrind ./main              // Check leaks
+    valgrind --leak-check=full ./main
+  description: Leak detection tool
+
+- name: system-calls
+  alias:
+  - syscall
+  syntax: |
+    #include <unistd.h>
+    write(1, "yo\n", 3);         // stdout
+  description: Low-level syscall usage
+
+- name: signals
+  alias:
+  - signal
+  syntax: |
+    #include <signal.h>
+    void handler(int sig) { ... }
+    signal(SIGINT, handler);     // Ctrl+C handler
+  description: Handle signals like kill/INT
+
+- name: threads
+  alias:
+  - pthread
+  syntax: |
+    #include <pthread.h>
+    pthread_create(&tid, NULL, fn, NULL);
+    pthread_join(tid, NULL);
+  description: POSIX threading
+
+- name: networking
+  alias:
+  - socket
+  syntax: |
+    int sockfd = socket(AF_INET, SOCK_STREAM, 0); // TCP socket
+    bind(sockfd, ...);
+    listen(sockfd, 5);
+  description: TCP/UDP socket API
+
+- name: fork-exec
+  alias:
+  - fork
+  syntax: |
+    pid_t pid = fork();
+    if (pid == 0) { execl("/bin/ls", "ls", NULL); }
+  description: Process spawning and exec
+
+- name: ipc-pipe
+  alias:
+  - ipc
+  syntax: |
+    int fd[2];
+    pipe(fd); // fd[0]=read, fd[1]=write
+  description: Simple interprocess comm
+
+- name: mmap-sharedmem
+  alias:
+  - mmap
+  syntax: |
+    void *ptr = mmap(NULL, size, PROT_READ|PROT_WRITE, MAP_SHARED, fd, 0);
+  description: Shared memory mapping
+
+- name: atomic
+  alias:
+  - atomic
+  syntax: |
+    #include <stdatomic.h>
+    atomic_int counter;
+    atomic_fetch_add(&counter, 1);
+  description: Lock-free shared state
+
+- name: linux-c-dirs
+  alias:
+  - dirs
+  syntax: |
+    /usr/include/        // Header files
+    /lib/x86_64-linux-gnu/ // Compiled libraries
+    /proc/self/maps      // Memory layout of running process
+    /dev/null            // Data sink
+  description: Important C + Linux system paths
+
+- name: callback
+  alias: []
+  syntax: |
+    typedef int (*transform)(int);
+    int twice(int x) { return x * 2; }
+    int apply(int x, transform fn) { return fn(x); }
+    // apply(3, twice) returns 6
+  description: Callback
+
+- name: resize
+  alias: []
+  syntax: |
+    #include <stdint.h>
+    #include <stdlib.h>
+    int resize(int **p, size_t n) {
+        if (!n || n > SIZE_MAX / sizeof **p) return -1;
+        int *tmp = realloc(*p, n * sizeof **p);
+        if (!tmp) return -1; // original allocation remains valid
+        *p = tmp;
+        return 0;
+    }
+  description: Resize
+
+- name: binary-search
+  alias:
+  - bs
+  - lower-bound
+  syntax: |
+    int xs[] = {1, 3, 3, 7};
+    size_t n = sizeof xs / sizeof *xs, lo = 0, hi = n;
+    while (lo < hi) {
+        size_t mid = lo + (hi - lo) / 2;
+        if (xs[mid] < 3) lo = mid + 1;
+        else hi = mid;
+    }
+    int found = lo < n && xs[lo] == 3;
+  description: Sorted ascending input. Find the first index with value >= 3 in O(log n) comparisons and O(1) auxiliary
+    space.

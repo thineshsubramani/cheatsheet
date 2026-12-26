@@ -1,3 +1,235 @@
+- name: var
+  alias:
+  - vars
+  - variable
+  - variables
+  syntax: |
+    const host = "api";
+    let retries = 3;
+    retries -= 1;
+  description: Var
+
+- name: string
+  alias:
+  - str
+  - strings
+  syntax: |
+    const name = " API ".trim().toLowerCase();
+    const address = name + ":443";
+    console.log(address.split(":"));
+  description: String
+
+- name: char
+  alias:
+  - chars
+  syntax: |
+    const text = "🌏abc";
+    const first = Array.from(text)[0]; // Unicode code point
+    const unit = text[0];              // one UTF-16 code unit
+  description: Char
+
+- name: arr
+  alias:
+  - array
+  - arrays
+  syntax: |
+    const xs = [1, 2, 3];
+    xs.push(4);
+    const doubled = xs.map(x => 2 * x);
+  description: Arr
+
+- name: slc
+  alias:
+  - slice
+  - slices
+  syntax: |
+    xs.slice(1, 3)
+  description: Slc
+
+- name: map
+  alias:
+  - dict
+  - hashmap
+  syntax: |
+    const hits = new Map();
+    hits.set("api", 1);
+    console.log(hits.get("api"));
+  description: Map
+
+- name: for
+  alias: []
+  syntax: |
+    for (const v of xs) console.log(v);
+    for (let i = 0; i < xs.length; i++) console.log(xs[i]);
+  description: For
+
+- name: while
+  alias: []
+  syntax: |
+    while (n > 0) { n--; }
+    do { n++; } while (n < 3);
+  description: While
+
+- name: loop
+  alias:
+  - loops
+  - looops
+  include:
+  - for
+  - while
+
+- name: cond
+  alias:
+  - if
+  - condition
+  syntax: |
+    const state = n > 0 ? "busy" : "idle";
+  description: Cond
+
+- name: struct
+  alias:
+  - object
+  - structs
+  syntax: |
+    const node = { name: "api", port: 443 };
+    const { name, port } = node;
+    const other = { ...node, port: 80 };
+  description: Struct
+
+- name: func
+  alias:
+  - fn
+  - function
+  - functions
+  syntax: |
+    function add(a, b) { return a + b; }
+    const twice = x => x * 2;
+  description: Func
+
+- name: error
+  alias:
+  - err
+  - errors
+  syntax: |
+    try {
+        const obj = JSON.parse(raw);
+        console.log(obj);
+    } catch (err) {
+        if (!(err instanceof SyntaxError)) throw err;
+        console.error(err.message);
+    }
+  description: Error
+
+- name: iter
+  alias:
+  - iterate
+  - iterator
+  syntax: |
+    function* batches(xs, size) {
+        if (!Number.isInteger(size) || size < 1) throw new RangeError("size");
+        for (let i = 0; i < xs.length; i += size) yield xs.slice(i, i + size);
+    }
+    for (const part of batches([1, 2, 3], 2)) console.log(part);
+  description: Iter
+
+- name: sort
+  alias:
+  - sorting
+  syntax: |
+    const xs = [20, 3, 10];
+    const sorted = [...xs].sort((a, b) => a - b); // numeric, preserve xs
+  description: Sort
+
+- name: concurrency
+  alias:
+  - parallel
+  syntax: |
+    async function run(items, processItem) {
+        const pending = items.values();
+        async function worker() {
+            for (const item of pending) await processItem(item);
+        }
+        await Promise.all(Array.from({ length: 4 }, worker));
+        // A rejection does not cancel the other workers.
+    }
+  description: Concurrency
+
+- name: cleanup
+  alias:
+  - clean-up
+  syntax: |
+    async function load(url) {
+        const ctrl = new AbortController();
+        const id = setTimeout(() => ctrl.abort(), 2000);
+        try {
+            const res = await fetch(url, { signal: ctrl.signal });
+            if (!res.ok) throw new Error(String(res.status));
+            return await res.json();
+        } finally { clearTimeout(id); }
+    }
+  description: Cleanup
+
+- name: stack
+  alias:
+  - lifo
+  syntax: |
+    const stack = [];
+    stack.push(42);
+    if (stack.length) console.log(stack.pop());
+  description: Stack
+
+- name: queue
+  alias:
+  - fifo
+  syntax: |
+    const queue = new Map();
+    let head = 0, tail = 0;
+    queue.set(tail++, "api");
+    if (head < tail) {
+        console.log(queue.get(head));
+        queue.delete(head++);
+    }
+  description: Queue
+
+- name: core
+  alias:
+  - basics-syntax
+  include:
+  - var
+  - string
+  - char
+  - arr
+  - slc
+  - map
+  - for
+  - while
+  - cond
+  - struct
+  - func
+
+- name: advanced
+  alias:
+  - adv
+  include:
+  - error
+  - iter
+  - sort
+  - concurrency
+  - cleanup
+  - pipeline
+  - lines
+  - binary-search
+
+- name: collections
+  alias:
+  - ds
+  include:
+  - arr
+  - slc
+  - map
+  - stack
+  - queue
+
 - name: globals
   alias: []
   syntax: |
@@ -136,3 +368,62 @@
     console.time()                // Console Time
     console.timeEnd()             // Console TimeEnd
   description: Debugging
+
+- name: closure
+  alias: []
+  syntax: |
+    function counter() {
+        let count = 0;
+        return () => ++count;
+    }
+    const next = counter();
+    console.log(next(), next());
+  description: Closure
+
+- name: settled
+  alias: []
+  syntax: |
+    async function collect(tasks) {
+        const results = await Promise.allSettled(tasks);
+        return results.filter(r => r.status === "fulfilled").map(r => r.value);
+    }
+  description: Settled
+
+- name: pipeline
+  alias: []
+  syntax: |
+    // Node ES module. pipeline handles backpressure and stream errors.
+    import { pipeline } from "node:stream/promises";
+    import { createReadStream, createWriteStream } from "node:fs";
+    import { createGzip } from "node:zlib";
+    await pipeline(createReadStream("app.log"), createGzip(),
+        createWriteStream("app.log.gz", { flags: "wx" }));
+  description: Pipeline
+
+- name: lines
+  alias: []
+  syntax: |
+    import { createInterface } from "node:readline";
+    import { createReadStream } from "node:fs";
+    const input = createReadStream("app.log");
+    try {
+        const lines = createInterface({ input, crlfDelay: Infinity });
+        for await (const line of lines) console.log(line);
+    } finally { input.destroy(); }
+  description: Lines
+
+- name: binary-search
+  alias:
+  - bs
+  - lower-bound
+  syntax: |
+    const xs = [1, 3, 3, 7];
+    let lo = 0, hi = xs.length;
+    while (lo < hi) {
+        const mid = lo + Math.floor((hi - lo) / 2);
+        if (xs[mid] < 3) lo = mid + 1;
+        else hi = mid;
+    }
+    const found = xs[lo] === 3;
+  description: Sorted ascending input. Find the first index with value >= 3 in O(log n) comparisons and O(1) auxiliary
+    space.

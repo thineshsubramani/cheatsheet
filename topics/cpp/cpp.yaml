@@ -1,3 +1,217 @@
+- name: var
+  alias:
+  - vars
+  - variable
+  - variables
+  syntax: |
+    int n = 3;
+    auto size = xs.size();
+  description: Var
+
+- name: string
+  alias:
+  - str
+  - strings
+  syntax: |
+    std::string name = "api";
+  description: String
+
+- name: char
+  alias:
+  - chars
+  syntax: |
+    char c = 'A';
+  description: Char
+
+- name: arr
+  alias:
+  - array
+  - arrays
+  syntax: |
+    int xs[] = {1, 2, 3};
+  description: Arr
+
+- name: slc
+  alias:
+  - slice
+  - slices
+  syntax: |
+    auto tail = std::span{xs}.subspan(1); // C++20
+  description: Slc
+
+- name: map
+  alias:
+  - dict
+  - hashmap
+  syntax: |
+    std::unordered_map<std::string, int> hits;
+    ++hits["api"];
+    if (auto it = hits.find("api"); it != hits.end()) {
+        std::cout << it->second;
+    }
+  description: Map
+
+- name: for
+  alias: []
+  syntax: |
+    for (int i = 0; i < 5; ++i) { /* work */ }
+    for (const auto& v : xs) { /* work */ }
+  description: For
+
+- name: while
+  alias: []
+  syntax: |
+    while (n > 0) { --n; }
+    do { ++n; } while (n < 3);
+  description: While
+
+- name: loop
+  alias:
+  - loops
+  - looops
+  include:
+  - for
+  - while
+
+- name: cond
+  alias:
+  - if
+  - condition
+  syntax: |
+    if (n > 0) { --n; } else { n = 0; }
+  description: Cond
+
+- name: struct
+  alias:
+  - structs
+  syntax: |
+    struct Point { int x, y; };
+  description: Struct
+
+- name: func
+  alias:
+  - fn
+  - function
+  - functions
+  syntax: |
+    int add(int a, int b) { return a + b; }
+  description: Func
+
+- name: error
+  alias:
+  - err
+  - errors
+  syntax: |
+    try {
+        int port = std::stoi(text);
+        std::cout << port;
+    } catch (const std::exception& e) {
+        std::cerr << e.what();
+    }
+  description: Error
+
+- name: iter
+  alias:
+  - iterate
+  - iterator
+  syntax: |
+    // C++20 views are lazy. Keep the backing data alive.
+    std::vector<int> xs{1, 2, 3, 4};
+    auto even = xs | std::views::filter([](int x) { return x % 2 == 0; });
+    for (int x : even) std::cout << x << ' ';
+  description: Iter
+
+- name: sort
+  alias:
+  - sorting
+  syntax: |
+    std::vector<int> xs{3, 1, 2};
+    std::ranges::sort(xs); // C++20
+    std::sort(xs.begin(), xs.end(), std::greater<>{});
+  description: Sort
+
+- name: concurrency
+  alias:
+  - parallel
+  syntax: |
+    std::mutex mu;
+    int hits = 0;
+    auto count = [&] {
+        std::lock_guard guard(mu);
+        ++hits;
+    };
+    {
+        std::jthread a(count), b(count); // C++20, join at scope exit
+    }
+    std::cout << hits;
+  description: Concurrency
+
+- name: cleanup
+  alias:
+  - clean-up
+  syntax: |
+    auto buf = std::make_unique<int[]>(128);
+    auto owner = std::move(buf); // buf is now empty
+    owner[0] = 42; // storage released when owner leaves scope
+  description: Cleanup
+
+- name: stack
+  alias:
+  - lifo
+  syntax: |
+    std::stack<int> s;
+    s.push(42);
+    if (!s.empty()) { auto v = s.top(); s.pop(); std::cout << v; }
+  description: Stack
+
+- name: queue
+  alias:
+  - fifo
+  syntax: |
+    std::queue<int> q;
+    q.push(42);
+    if (!q.empty()) { auto v = q.front(); q.pop(); std::cout << v; }
+  description: Queue
+
+- name: core
+  alias:
+  - basics-syntax
+  include:
+  - var
+  - string
+  - char
+  - arr
+  - slc
+  - map
+  - for
+  - while
+  - cond
+  - struct
+  - func
+
+- name: advanced
+  alias:
+  - adv
+  include:
+  - error
+  - iter
+  - sort
+  - concurrency
+  - cleanup
+  - concept
+  - template
+  - binary-search
+
+- name: collections
+  alias:
+  - ds
+  include:
+  - arr
+  - slc
+  - map
+  - stack
+  - queue
+
 - name: main
   alias: []
   syntax: |
@@ -45,16 +259,6 @@
     Iter: for(int i : v) { ... }
   description: Vectors (Dynamic Arrays)
 
-- name: map
-  alias: []
-  syntax: |
-    Include: #include <map>
-    Create: std::map<string, int> m;
-    Insert: m["key"] = 10;
-    Find: if (m.find("key") != m.end()) ...
-    Iter: for(auto const& [k, v] : m) ...
-  description: Maps (Dictionary)
-
 - name: linkedlist
   alias: []
   syntax: |
@@ -63,24 +267,6 @@
     Push: l.push_back(4); l.push_front(0);
     Traverse: for(int x : l) { ... }
   description: Linked List
-
-- name: stack
-  alias: []
-  syntax: |
-    Include: #include <stack>
-    Array (Vec): std::vector<int> s;
-    Vec Ops: s.push_back(1); s.pop_back();
-    Adapter: std::stack<int> s; s.push(1); s.pop();
-  description: Stack
-
-- name: queue
-  alias: []
-  syntax: |
-    Include: #include <queue>
-    Array (Deque): std::deque<int> q;
-    Deque Ops: q.push_back(1); q.pop_front();
-    Adapter: std::queue<int> q; q.push(1); q.pop();
-  description: Queue
 
 - name: file
   alias: []
@@ -94,8 +280,8 @@
 - name: template
   alias: []
   syntax: |
-    Function: template <typename T> T add(T a, T b) { ... }
-    Class: template <class T> class Box { T data; };
+    template <typename T> T add(T a, T b) { return a + b; }
+    template <class T> struct Box { T data; };
   description: Templates
 
 - name: lambda
@@ -114,14 +300,6 @@
     Shared: std::shared_ptr<int> p = std::make_shared<int>(10);
     Move: std::move(p) (Transfer ownership)
   description: Smart Pointers
-
-- name: error
-  alias: []
-  syntax: |
-    Try: try { ... }
-    Catch: catch (const std::exception& e) { ... }
-    Throw: throw std::runtime_error("Error");
-  description: Exception Handling
 
 - name: inheritance
   alias: []
@@ -194,81 +372,23 @@
     Iterate: for(auto& p: std::filesystem::directory_iterator("."))
   description: Filesystem (C++17)
 
-- name: for
+- name: concept
   alias: []
   syntax: |
-    for (int i = 0; i < 5; ++i) { /* work */ }
-    for (const auto& v : xs) { /* work */ }
-  description: For
+    #include <concepts>
+    template<std::integral T>
+    constexpr bool even(T value) { return value % 2 == 0; }
+    static_assert(even(4));
+  description: Concept
 
-- name: while
-  alias: []
-  syntax: |
-    while (n > 0) { --n; }
-    do { ++n; } while (n < 3);
-  description: While
-
-- name: var
+- name: binary-search
   alias:
-  - vars
+  - bs
+  - lower-bound
   syntax: |
-    int n = 3;
-    auto size = xs.size();
-  description: Var
-
-- name: struct
-  alias: []
-  syntax: |
-    struct Point { int x, y; };
-  description: Struct
-
-- name: arr
-  alias:
-  - array
-  syntax: |
-    int xs[] = {1, 2, 3};
-  description: Arr
-
-- name: string
-  alias:
-  - str
-  syntax: |
-    std::string name = "api";
-  description: String
-
-- name: func
-  alias:
-  - fn
-  - function
-  syntax: |
-    int add(int a, int b) { return a + b; }
-  description: Func
-
-- name: cond
-  alias:
-  - if
-  - condition
-  syntax: |
-    if (n > 0) { --n; } else { n = 0; }
-  description: Cond
-
-- name: char
-  alias: []
-  syntax: |
-    char c = 'A';
-  description: Char
-
-- name: slc
-  alias:
-  - slice
-  syntax: |
-    auto tail = std::span{xs}.subspan(1); // C++20
-  description: Slc
-
-- name: loop
-  alias:
-  - loops
-  - looops
-  include:
-  - for
-  - while
+    std::vector<int> xs{1, 3, 3, 7};
+    auto it = std::lower_bound(xs.begin(), xs.end(), 3);
+    auto i = it - xs.begin();
+    bool found = it != xs.end() && *it == 3;
+  description: Sorted ascending input. Find the first index with value >= 3 in O(log n) comparisons and O(1) auxiliary
+    space.

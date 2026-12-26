@@ -1,5 +1,245 @@
+- name: var
+  alias:
+  - variables_and_facts
+  - vars
+  - facts
+  - register
+  - set_fact
+  - variables
+  - variable
+  syntax: |
+    - name: Set static variable
+      vars:
+        http_port: 8080
+
+    - name: Register output from command
+      ansible.builtin.command: cat /etc/os-release
+      register: os_release
+
+    - name: Use registered variable
+      debug:
+        msg: "OS info: {{ os_release.stdout }}"
+
+    - name: Set dynamic fact
+      set_fact:
+        my_var: "dynamic_value"
+  description: Variables, facts, and output capture
+
+- name: string
+  alias:
+  - str
+  - strings
+  syntax: |
+    - ansible.builtin.debug:
+        msg: "{{ inventory_hostname | lower }}"
+  description: String
+
+- name: char
+  alias:
+  - chars
+  syntax: |
+    # A single-character string. Guard empty input.
+    - ansible.builtin.debug:
+        msg: "{{ (inventory_hostname | first) | default('') }}"
+  description: Char
+
+- name: arr
+  alias:
+  - list
+  - array
+  - arrays
+  syntax: |
+    - ansible.builtin.debug:
+        msg: [80, 443]
+  description: Arr
+
+- name: slc
+  alias:
+  - slice
+  - slices
+  syntax: |
+    - ansible.builtin.debug:
+        msg: "{{ ports[:2] }}"
+  description: Slc
+
+- name: map
+  alias:
+  - dict
+  - hashmap
+  syntax: |
+    - ansible.builtin.debug:
+        msg: "{{ ports['api'] }}"
+      vars:
+        ports: { api: 443, web: 80 }
+  description: Map
+
+- name: for
+  alias:
+  - with_items
+  - loops_conditionals
+  syntax: |
+    - name: Show service ports
+      ansible.builtin.debug:
+        msg: "{{ svc.name }}:{{ svc.port }}"
+      loop:
+        - { name: api, port: 443 }
+        - { name: web, port: 80 }
+      loop_control:
+        loop_var: svc
+  description: For
+
+- name: while
+  alias:
+  - retry
+  - until
+  syntax: |
+    # Ansible retries until a condition is true.
+    - name: Wait for local health check
+      ansible.builtin.uri:
+        url: http://localhost:8080/health
+      register: health
+      until: health.status | default(0) == 200
+      retries: 5
+      delay: 2
+  description: Until
+
+- name: loop
+  alias:
+  - loops
+  - looops
+  include:
+  - for
+  - while
+  - jinja-for
+
+- name: cond
+  alias:
+  - if
+  - condition
+  - when
+  syntax: |
+    - ansible.builtin.debug:
+        msg: Enterprise Linux
+      when: ansible_facts['os_family'] == 'RedHat'
+  description: Cond
+
+- name: struct
+  alias:
+  - structs
+  syntax: |
+    - ansible.builtin.debug:
+        msg: { name: api, port: 443 }
+  description: Struct
+
+- name: func
+  alias:
+  - function
+  - filter
+  - fn
+  - functions
+  syntax: |
+    - ansible.builtin.debug:
+        msg: "{{ ports | join(',') }}"
+  description: Func
+
+- name: error
+  alias:
+  - err
+  - errors
+  syntax: |
+    - block:
+        - ansible.builtin.command: /usr/sbin/nginx -t
+          changed_when: false
+      rescue:
+        - ansible.builtin.fail:
+            msg: "{{ ansible_failed_result.msg | default('invalid config') }}"
+  description: Error
+
+- name: iter
+  alias:
+  - iterate
+  - iterator
+  syntax: |
+    - ansible.builtin.debug:
+        msg: "{{ item.key }}={{ item.value }}"
+      loop: "{{ ports | dict2items }}"
+      vars:
+        ports: { api: 443, web: 80 }
+  description: Iter
+
+- name: sort
+  alias:
+  - sorting
+  syntax: |
+    - ansible.builtin.debug:
+        msg: "{{ nodes | sort(attribute='port') | map(attribute='name') | list }}"
+      vars:
+        nodes: [{ name: api, port: 443 }, { name: web, port: 80 }]
+  description: Sort
+
+- name: concurrency
+  alias:
+  - parallel
+  syntax: |
+    # Play level. Batch hosts with serial, cap a single task with throttle.
+    - hosts: webservers
+      serial: 5
+      tasks:
+        - ansible.builtin.ping:
+          throttle: 2
+  description: Concurrency
+
+- name: cleanup
+  alias:
+  - clean-up
+  syntax: |
+    - block:
+        - ansible.builtin.tempfile:
+            state: directory
+          register: scratch
+        - ansible.builtin.debug:
+            var: scratch.path
+      always:
+        - ansible.builtin.file:
+            path: "{{ scratch.path }}"
+            state: absent
+          when: scratch.path is defined
+  description: Cleanup
+
+- name: core
+  alias:
+  - basics-syntax
+  include:
+  - var
+  - string
+  - char
+  - arr
+  - slc
+  - map
+  - for
+  - while
+  - cond
+  - struct
+  - func
+
+- name: advanced
+  alias:
+  - adv
+  include:
+  - error
+  - iter
+  - sort
+  - concurrency
+  - cleanup
+  - assert
+  - delegate
+
 - name: ansible_basics
-  alias: [ansible, basics, syntax, cli]
+  alias:
+  - ansible
+  - basics
+  - syntax
+  - cli
   syntax: |
     ansible all -m ping                            # Test connectivity on all hosts
     ansible-playbook playbook.yml                  # Run a playbook file
@@ -9,7 +249,10 @@
   description: Basic Ansible CLI commands and usage
 
 - name: inventory_management
-  alias: [inventory, hosts, groups]
+  alias:
+  - inventory
+  - hosts
+  - groups
   syntax: |
     # Static inventory (hosts.ini)
     [webservers]
@@ -31,7 +274,10 @@
   description: Managing static and dynamic inventories (AWS/GCP)
 
 - name: file_dir_management
-  alias: [files, directories, manage]
+  alias:
+  - files
+  - directories
+  - manage
   syntax: |
     - name: Create directory with permissions
       ansible.builtin.file:
@@ -57,7 +303,11 @@
   description: Playbook tasks for file and directory handling
 
 - name: package_management
-  alias: [packages, install, yum, apt]
+  alias:
+  - packages
+  - install
+  - yum
+  - apt
   syntax: |
     - name: Install nginx on RHEL/CentOS
       ansible.builtin.yum:
@@ -77,7 +327,11 @@
   description: Manage package installation and removal (yum/apt/package)
 
 - name: service_management
-  alias: [services, start, stop, restart]
+  alias:
+  - services
+  - start
+  - stop
+  - restart
   syntax: |
     - name: Start nginx service and enable on boot
       ansible.builtin.service:
@@ -92,41 +346,22 @@
   description: Managing Linux services with Ansible
 
 - name: imperative_commands
-  alias: [adhoc, quick, run, shell]
+  alias:
+  - adhoc
+  - quick
+  - run
+  - shell
   syntax: |
     ansible all -m shell -a "uptime"                      # Run shell command on all hosts
     ansible web -m command -a "systemctl status nginx"    # Check nginx status on web group
     ansible db -m yum -a "name=mysql state=latest"        # Install latest mysql package on db group
   description: Quick one-liner commands for ad-hoc execution
 
-- name: variables_and_facts
-  alias:
-  - vars
-  - facts
-  - register
-  - set_fact
-  - var
-  - variables
-  syntax: |
-    - name: Set static variable
-      vars:
-        http_port: 8080
-
-    - name: Register output from command
-      ansible.builtin.command: cat /etc/os-release
-      register: os_release
-
-    - name: Use registered variable
-      debug:
-        msg: "OS info: {{ os_release.stdout }}"
-
-    - name: Set dynamic fact
-      set_fact:
-        my_var: "dynamic_value"
-  description: Variables, facts, and output capture
-
 - name: templates_and_jinja
-  alias: [jinja, template, config]
+  alias:
+  - jinja
+  - template
+  - config
   syntax: |
     - name: Deploy nginx config from template
       ansible.builtin.template:
@@ -145,7 +380,10 @@
   description: Using Jinja2 templates for dynamic config files
 
 - name: handlers_and_notify
-  alias: [handlers, notify, service_restart]
+  alias:
+  - handlers
+  - notify
+  - service_restart
   syntax: |
     tasks:
       - name: Copy nginx config
@@ -162,7 +400,10 @@
   description: Notify handlers for reactive service restarts
 
 - name: roles_and_includes
-  alias: [roles, includes, modular]
+  alias:
+  - roles
+  - includes
+  - modular
   syntax: |
     - hosts: all
       roles:
@@ -181,7 +422,10 @@
   description: Structuring playbooks with roles for modularity
 
 - name: vault_and_secrets
-  alias: [vault, encrypt, secrets]
+  alias:
+  - vault
+  - encrypt
+  - secrets
   syntax: |
     # Encrypt secrets
     ansible-vault encrypt secrets.yml
@@ -195,7 +439,10 @@
   description: Handling secrets securely with Ansible Vault
 
 - name: advanced_debugging
-  alias: [debug, verbose, troubleshooting]
+  alias:
+  - debug
+  - verbose
+  - troubleshooting
   syntax: |
     - name: Debug variable value
       ansible.builtin.debug:
@@ -207,11 +454,13 @@
     - name: Pause for manual intervention
       ansible.builtin.pause:
         prompt: "Press enter to continue"
-
   description: Debugging and troubleshooting playbooks
 
 - name: async_polling
-  alias: [async, background, wait_for]
+  alias:
+  - async
+  - background
+  - wait_for
   syntax: |
     - name: Run a long task asynchronously
       ansible.builtin.shell: /usr/bin/long_running_script.sh
@@ -229,7 +478,11 @@
   description: Running background tasks asynchronously with polling
 
 - name: cloud_integration
-  alias: [aws, gcp, dynamic_inventory, cloud]
+  alias:
+  - aws
+  - gcp
+  - dynamic_inventory
+  - cloud
   syntax: |
     # AWS dynamic inventory setup example
     ansible-inventory -i aws_ec2.yaml --list
@@ -252,34 +505,6 @@
       - us-central1-a
   description: Use Ansible to manage cloud resources and dynamic inventory
 
-- name: for
-  alias:
-  - with_items
-  - loops_conditionals
-  syntax: |
-    - name: Show service ports
-      ansible.builtin.debug:
-        msg: "{{ svc.name }}:{{ svc.port }}"
-      loop:
-        - { name: api, port: 443 }
-        - { name: web, port: 80 }
-      loop_control:
-        loop_var: svc
-  description: For
-
-- name: until
-  alias:
-  - retry
-  syntax: |
-    - name: Wait for local health check
-      ansible.builtin.uri:
-        url: http://localhost:8080/health
-      register: health
-      until: health.status | default(0) == 200
-      retries: 5
-      delay: 2
-  description: Until
-
 - name: jinja-for
   alias: []
   syntax: |
@@ -289,66 +514,22 @@
     {% endfor %}
   description: Jinja for
 
-- name: cond
-  alias:
-  - if
-  - condition
-  - when
+- name: assert
+  alias: []
   syntax: |
-    - ansible.builtin.debug:
-        msg: Enterprise Linux
-      when: ansible_facts['os_family'] == 'RedHat'
-  description: Cond
+    - ansible.builtin.assert:
+        that:
+          - port is defined
+          - (port | int) > 0
+          - (port | int) <= 65535
+        fail_msg: Invalid port
+  description: Assert
 
-- name: string
-  alias:
-  - str
+- name: delegate
+  alias: []
   syntax: |
-    - ansible.builtin.debug:
-        msg: "{{ inventory_hostname | lower }}"
-  description: String
-
-- name: arr
-  alias:
-  - list
-  - array
-  syntax: |
-    - ansible.builtin.debug:
-        msg: [80, 443]
-  description: Arr
-
-- name: slc
-  alias:
-  - slice
-  syntax: |
-    - ansible.builtin.debug:
-        msg: "{{ ports[:2] }}"
-  description: Slc
-
-- name: struct
-  alias:
-  - map
-  - dict
-  syntax: |
-    - ansible.builtin.debug:
-        msg: { name: api, port: 443 }
-  description: Struct
-
-- name: func
-  alias:
-  - function
-  - filter
-  - fn
-  syntax: |
-    - ansible.builtin.debug:
-        msg: "{{ ports | join(',') }}"
-  description: Func
-
-- name: loop
-  alias:
-  - loops
-  - looops
-  include:
-  - for
-  - until
-  - jinja-for
+    - ansible.builtin.command: hostname
+      delegate_to: localhost
+      changed_when: false
+      run_once: true  # once per serial batch
+  description: Delegate

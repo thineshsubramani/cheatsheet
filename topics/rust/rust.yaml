@@ -1,3 +1,260 @@
+- name: var
+  alias:
+  - vars
+  - variable
+  - variables
+  - let
+  - mut
+  - const
+  syntax: |
+    let n = 1;
+    let n = n + 1;          // shadow
+    let mut count = 0;
+    count += n;
+    const LIMIT: usize = 64;
+  description: Var
+
+- name: string
+  alias:
+  - str
+  - strings
+  syntax: |
+    let view: &str = "api";
+    let mut s = String::from(view);
+    s.push_str("-01");
+    let borrowed: &str = &s;
+    let prefix = s.get(..3); // None at invalid UTF-8 boundaries
+  description: String
+
+- name: char
+  alias:
+  - chars
+  - rune
+  syntax: |
+    let c: char = 'λ';
+    for ch in "aλ".chars() { println!("{ch}"); }
+    let second = "aλ".chars().nth(1); // Option<char>, linear scan
+  description: Char
+
+- name: arr
+  alias:
+  - array
+  - arrays
+  syntax: |
+    let xs: [u8; 4] = [0; 4];
+    let first = xs[0];
+    let maybe = xs.get(4); // None
+  description: Arr
+
+- name: slc
+  alias:
+  - slice
+  - slices
+  syntax: |
+    let mut xs = [10, 20, 30];
+    let head: &[i32] = &xs[..2];
+    println!("{head:?}");
+    let tail = &mut xs[1..];
+    tail[0] = 42;
+  description: Slc
+
+- name: map
+  alias:
+  - hashmap
+  - dict
+  syntax: |
+    use std::collections::HashMap;
+    let mut hits = HashMap::new();
+    *hits.entry("api").or_insert(0) += 1;
+    if let Some(n) = hits.get("api") { println!("{n}"); }
+  description: Map
+
+- name: for
+  alias:
+  - range
+  syntax: |
+    for i in 0..3 { println!("{i}"); }       // excludes 3
+    for i in (1..=3).rev() { println!("{i}"); }
+    let mut xs = vec![10, 20];
+    for (i, v) in xs.iter().enumerate() { println!("{i}: {v}"); }
+    for v in &mut xs { *v += 1; }
+    for v in xs { println!("{v}"); }         // consumes xs
+  description: For
+
+- name: while
+  alias: []
+  syntax: |
+    let mut n = 3;
+    while n > 0 { n -= 1; }
+    let mut jobs = vec![1, 2];
+    while let Some(job) = jobs.pop() { println!("{job}"); }
+  description: While
+
+- name: loop
+  alias:
+  - loops
+  - looops
+  include:
+  - for
+  - while
+  - infinite
+
+- name: cond
+  alias:
+  - if
+  - condition
+  - ifelse
+  syntax: |
+    let state = if n == 0 { "idle" } else { "busy" };
+    if let Some(v) = items.first() { println!("{v:?}"); }
+  description: Cond
+
+- name: struct
+  alias:
+  - structs
+  - impl
+  syntax: |
+    struct Host { name: String, port: u16 }
+    impl Host {
+        fn addr(&self) -> String { format!("{}:{}", self.name, self.port) }
+    }
+    let api = Host { name: "api".into(), port: 443 };
+    let web = Host { port: 80, ..api }; // moves name
+  description: Struct
+
+- name: func
+  alias:
+  - function
+  - functions
+  - fn
+  syntax: |
+    fn add(a: i32, b: i32) -> i32 { a + b }
+    fn first(xs: &[i32]) -> Option<i32> { xs.first().copied() }
+  description: Func
+
+- name: error
+  alias:
+  - result
+  - option
+  - errors
+  - err
+  syntax: |
+    fn port(raw: &str) -> Result<u16, std::num::ParseIntError> {
+        let n = raw.parse::<u16>()?; // propagate Err
+        Ok(n)
+    }
+    let p = port("443").unwrap_or(80);
+    let first = [1, 2].first().copied().unwrap_or_default();
+  description: Error
+
+- name: iter
+  alias:
+  - iterator
+  - iterators
+  - iterate
+  syntax: |
+    let xs = [1, 2, 3, 4];
+    let ys: Vec<_> = xs.iter().copied()
+        .filter(|x| x % 2 == 0)
+        .map(|x| x * 10)
+        .collect(); // lazy until consumed
+  description: Iter
+
+- name: sort
+  alias:
+  - sorting
+  syntax: |
+    let mut xs = vec![3, 1, 2];
+    xs.sort_unstable(); // in place, equal items may reorder
+    xs.sort_by_key(|&x| std::cmp::Reverse(x)); // stable descending
+  description: Sort
+
+- name: concurrency
+  alias:
+  - thread
+  - threads
+  - parallel
+  syntax: |
+    let values = [1, 2, 3, 4];
+    let sum = std::thread::scope(|s| {
+        let left = s.spawn(|| values[..2].iter().sum::<i32>());
+        let right = values[2..].iter().sum::<i32>();
+        left.join().expect("worker panicked") + right
+    });
+  description: Concurrency
+
+- name: cleanup
+  alias:
+  - clean-up
+  syntax: |
+    let n = std::sync::Mutex::new(0);
+    {
+        let mut guard = n.lock().expect("poisoned");
+        *guard += 1;
+    } // guard drops here, unlocking the mutex
+  description: Cleanup
+
+- name: stack
+  alias:
+  - lifo
+  syntax: |
+    let mut s = vec![1, 2];
+    s.push(3);
+    if let Some(top) = s.pop() { println!("{top}"); }
+  description: Stack
+
+- name: queue
+  alias:
+  - fifo
+  syntax: |
+    use std::collections::VecDeque;
+    let mut q = VecDeque::from([1, 2]);
+    q.push_back(3);
+    if let Some(head) = q.pop_front() { println!("{head}"); }
+  description: Queue
+
+- name: core
+  alias:
+  - basics-syntax
+  include:
+  - var
+  - string
+  - char
+  - arr
+  - slc
+  - map
+  - for
+  - while
+  - cond
+  - struct
+  - func
+
+- name: advanced
+  alias:
+  - adv
+  include:
+  - error
+  - iter
+  - sort
+  - concurrency
+  - cleanup
+  - trait
+  - generic
+  - channel
+  - borrow
+  - lifetime
+  - binary-search
+
+- name: collections
+  alias:
+  - ds
+  include:
+  - arr
+  - slc
+  - map
+  - stack
+  - queue
+
 - name: main
   alias: []
   syntax: |
@@ -33,12 +290,11 @@
   - vector
   - vectors
   syntax: |
-    Create: let v: Vec<i32> = Vec::new();
-    Macro: let v = vec![1, 2, 3];
-    Push: v.push(5);
-    Get: &v[2] or v.get(2) (Option)
-    Iter: for i in &v { println!("{}", i); }
-  description: Vectors
+    let mut xs = Vec::with_capacity(8);
+    xs.extend([1, 2, 3]);
+    xs.push(4);
+    if let Some(x) = xs.get(2) { println!("{x}"); }
+  description: Vec
 
 - name: linkedlist
   alias: []
@@ -49,42 +305,25 @@
     Iter: for val in list.iter() { ... }
   description: Linked List
 
-- name: stack
-  alias: []
-  syntax: |
-    Vec (Array): let mut s = Vec::new();
-    Vec Ops: s.push(1); s.pop();
-    LinkedList: let mut s = LinkedList::new();
-    List Ops: s.push_front(1); s.pop_front();
-  description: Stack
-
-- name: queue
-  alias: []
-  syntax: |
-    VecDeque: use std::collections::VecDeque;
-    VecDeque Ops: let mut q = VecDeque::new(); q.push_back(1); q.pop_front();
-    LinkedList: let mut q = LinkedList::new();
-    List Ops: q.push_back(1); q.pop_front();
-  description: Queue
-
 - name: generic
   alias:
   - generics
   syntax: |
-    Func: fn largest<T>(list: &[T]) -> T { ... }
-    Struct: struct Point<T> { x: T, y: T }
-    Enum: enum Option<T> { Some(T), None }
-  description: Generics
+    fn largest<T: Ord>(xs: &[T]) -> Option<&T> {
+        xs.iter().max() // borrows the winner, no clone
+    }
+  description: Generic
 
 - name: trait
   alias:
   - traits
   syntax: |
-    Define: trait Summary { fn summarize(&self) -> String; }
-    Impl: impl Summary for NewsArticle { ... }
-    Bound: pub fn notify<T: Summary>(item: &T) { ... }
-    Where: where T: Display + Clone, U: Clone + Debug
-  description: Traits
+    trait Size { fn size(&self) -> usize; }
+    impl Size for String {
+        fn size(&self) -> usize { self.len() }
+    }
+    fn bytes(value: &impl Size) -> usize { value.size() }
+  description: Trait
 
 - name: closure
   alias:
@@ -95,17 +334,6 @@
     Move: let equal_to_x = move |z| z == x;
   description: Closures
 
-- name: iter
-  alias:
-  - iterator
-  - iterators
-  syntax: |
-    Create: let v1_iter = v1.iter();
-    Adapt: v1.iter().map(|x| x + 1)
-    Consume: let v2: Vec<_> = v1.iter().collect();
-    Filter: v1.into_iter().filter(|s| s.len() > 3)
-  description: Iterators
-
 - name: smart-pointer
   alias: []
   syntax: |
@@ -115,19 +343,6 @@
     Rc: Rc::new(...) (Reference Counting)
     RefCell: RefCell::new(...) (Interior Mutability)
   description: Smart Pointers
-
-- name: concurrency
-  alias:
-  - thread
-  - threads
-  syntax: |
-    Thread: thread::spawn(|| { ... });
-    Join: handle.join().unwrap();
-    Channel: let (tx, rx) = mpsc::channel();
-    Send: tx.send(val).unwrap();
-    Recv: rx.recv().unwrap();
-    Mutex: let m = Mutex::new(5);
-  description: Concurrency
 
 - name: macro
   alias: []
@@ -168,43 +383,6 @@
     Test: cargo test
     Doc: cargo doc --open
   description: Cargo
-
-- name: var
-  alias:
-  - vars
-  - variable
-  - variables
-  - let
-  - mut
-  - const
-  syntax: |
-    let n = 1;
-    let n = n + 1;          // shadow
-    let mut count = 0;
-    count += n;
-    const LIMIT: usize = 64;
-  description: Var
-
-- name: for
-  alias:
-  - range
-  syntax: |
-    for i in 0..3 { println!("{i}"); }       // excludes 3
-    for i in (1..=3).rev() { println!("{i}"); }
-    let mut xs = vec![10, 20];
-    for (i, v) in xs.iter().enumerate() { println!("{i}: {v}"); }
-    for v in &mut xs { *v += 1; }
-    for v in xs { println!("{v}"); }         // consumes xs
-  description: For
-
-- name: while
-  alias: []
-  syntax: |
-    let mut n = 3;
-    while n > 0 { n -= 1; }
-    let mut jobs = vec![1, 2];
-    while let Some(job) = jobs.pop() { println!("{job}"); }
-  description: While
 
 - name: infinite
   alias:
@@ -264,113 +442,25 @@
     // The result cannot outlive either input. Annotations do not extend storage.
   description: Lifetime
 
-- name: string
-  alias:
-  - str
-  - strings
+- name: channel
+  alias: []
   syntax: |
-    let view: &str = "api";
-    let mut s = String::from(view);
-    s.push_str("-01");
-    let borrowed: &str = &s;
-    let prefix = s.get(..3); // None at invalid UTF-8 boundaries
-  description: String
+    use std::sync::mpsc::sync_channel;
+    let (tx, rx) = sync_channel(2);
+    let worker = std::thread::spawn(move || {
+        for item in 0..5 { if tx.send(item).is_err() { break; } }
+    });
+    for item in rx { println!("{item}"); } // ends when all senders drop
+    worker.join().expect("worker panicked");
+  description: Channel
 
-- name: char
+- name: binary-search
   alias:
-  - chars
-  - rune
+  - bs
+  - lower-bound
   syntax: |
-    let c: char = 'λ';
-    for ch in "aλ".chars() { println!("{ch}"); }
-    let second = "aλ".chars().nth(1); // Option<char>, linear scan
-  description: Char
-
-- name: arr
-  alias:
-  - array
-  - arrays
-  syntax: |
-    let xs: [u8; 4] = [0; 4];
-    let first = xs[0];
-    let maybe = xs.get(4); // None
-  description: Arr
-
-- name: slc
-  alias:
-  - slice
-  - slices
-  syntax: |
-    let mut xs = [10, 20, 30];
-    let head: &[i32] = &xs[..2];
-    println!("{head:?}");
-    let tail = &mut xs[1..];
-    tail[0] = 42;
-  description: Slc
-
-- name: cond
-  alias:
-  - if
-  - condition
-  - ifelse
-  syntax: |
-    let state = if n == 0 { "idle" } else { "busy" };
-    if let Some(v) = items.first() { println!("{v:?}"); }
-  description: Cond
-
-- name: struct
-  alias:
-  - structs
-  - impl
-  syntax: |
-    struct Host { name: String, port: u16 }
-    impl Host {
-        fn addr(&self) -> String { format!("{}:{}", self.name, self.port) }
-    }
-    let api = Host { name: "api".into(), port: 443 };
-    let web = Host { port: 80, ..api }; // moves name
-  description: Struct
-
-- name: func
-  alias:
-  - function
-  - functions
-  - fn
-  syntax: |
-    fn add(a: i32, b: i32) -> i32 { a + b }
-    fn first(xs: &[i32]) -> Option<i32> { xs.first().copied() }
-  description: Func
-
-- name: map
-  alias:
-  - hashmap
-  - dict
-  syntax: |
-    use std::collections::HashMap;
-    let mut hits = HashMap::new();
-    *hits.entry("api").or_insert(0) += 1;
-    if let Some(n) = hits.get("api") { println!("{n}"); }
-  description: Map
-
-- name: error
-  alias:
-  - result
-  - option
-  - errors
-  syntax: |
-    fn port(raw: &str) -> Result<u16, std::num::ParseIntError> {
-        let n = raw.parse::<u16>()?; // propagate Err
-        Ok(n)
-    }
-    let p = port("443").unwrap_or(80);
-    let first = [1, 2].first().copied().unwrap_or_default();
-  description: Error
-
-- name: loop
-  alias:
-  - loops
-  - looops
-  include:
-  - for
-  - while
-  - infinite
+    let xs = [1, 3, 3, 7];
+    let i = xs.partition_point(|&v| v < 3);
+    let found = xs.get(i) == Some(&3);
+  description: Sorted ascending input. Find the first index with value >= 3 in O(log n) comparisons and O(1) auxiliary
+    space.
