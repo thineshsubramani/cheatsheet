@@ -17,7 +17,7 @@ local palettes = {
 }
 local by_name = {}
 for i,p in ipairs(palettes) do
-  M.names[i], by_name[p[1]] = p[1], p
+  M.names[i], by_name[p[1]] = p[1], i
 end
 
 function M.resolve(name, step)
