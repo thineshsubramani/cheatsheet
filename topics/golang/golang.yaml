@@ -42,7 +42,7 @@
     func (p Person) Greet() string {
         return "Hello, " + p.Name
     }
-    p := Person{"Thinesh", 30} // initilize struct 
+    p := Person{"Thinesh", 30} // initilize struct
     fmt.Println(p.Greet())
   description: Struct declaration with method
 
@@ -109,7 +109,7 @@
   - str
   syntax: |
     str := "hello"
-    str := `Multiline string`
+    str = `Multiline string`
     b := []byte(str)             // string to bytes
     r := []rune(str)             // string to runes
     str2 := string(b)            // bytes to string
@@ -177,7 +177,7 @@
     fmt.Println(string(buf[:n]))                     // print the read data
 
     // --- Write file (overwrite if exists) ---
-    data := []byte("hello")                          
+    data := []byte("hello")                         
     os.WriteFile("new.txt", data, 0644)              // write data with rw-r--r-- perms
 
     // --- Append to file ---

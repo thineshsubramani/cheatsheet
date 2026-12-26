@@ -524,3 +524,65 @@
     grep 'open files' "/proc/$pid/limits"
     lsof -p "$pid"
   description: Fd
+
+- name: grep
+  alias: [search-text]
+  description: Match logs without a separate cat process
+  syntax: |
+    grep -nF 'request_id=42' app.log     # literal, with line numbers
+    grep -Ei 'timeout|refused' app.log   # extended regex, ignore case
+    grep -C 3 'panic' app.log            # three lines on each side
+    grep -rIl --include='*.go' 'ListenAndServe' .
+
+- name: sed
+  description: Inspect a window or replace on stdout
+  syntax: |
+    sed -n '40,60p' app.log
+    sed -n '/BEGIN/,/END/p' app.log
+    sed 's/old/new/g' config.txt         # source unchanged
+
+- name: df
+  alias: [du, lsblk, inodes]
+  description: Filesystem usage and directory attribution
+  syntax: |
+    df -hT /var
+    df -i /var
+    du -xh --max-depth=1 /var | sort -h
+    lsof +L1                             # open, unlinked files
+    lsblk -o NAME,TYPE,SIZE,FSTYPE,MOUNTPOINTS
+
+- name: top
+  alias: [pidstat, mpstat, threads]
+  description: Inspect a hot process and per-core load
+  syntax: |
+    top -H -p 1234                       # threads in PID 1234
+    pidstat -t -p 1234 1 5               # interval CPU per thread
+    mpstat -P ALL 1 5                    # per-core imbalance
+
+- name: dmesg
+  alias: [klog]
+  description: Kernel messages and current boot
+  syntax: |
+    dmesg --level=err,warn | tail -50
+    journalctl -k -b --since "20 min ago"
+    journalctl -k -b -1                  # previous boot if retained
+
+- name: read
+  alias: [printf, type, ulimit, jobs]
+  description: Bash builtins for inspecting a shell without external tools
+  syntax: |
+    type -a printf
+    IFS=: read -r user _ uid rest < /etc/passwd
+    printf 'user=%s uid=%s\n' "$user" "$uid"
+    ulimit -Sn
+    jobs -l
+
+- name: route
+  alias: [ping, traceroute]
+  description: Check routing, interface counters and reachability
+  syntax: |
+    ip route get 1.1.1.1
+    ip -s link
+    ping -c 3 1.1.1.1
+    traceroute -n 1.1.1.1
+    # ICMP timeouts alone do not prove a service outage.
