@@ -9,6 +9,16 @@ command("SheetRight",function(m,q) m.layout("sidebar","right",q) end)
 command("SheetLeft",function(m,q) m.layout("sidebar","left",q) end)
 command("SheetFocus",function(m) m.focus() end)
 vim.keymap.set("n","<Plug>(SheetToggle)",function() require("sheet").toggle() end)
-if vim.fn.maparg("<M-f>","n") == "" then
-  vim.keymap.set("n","<M-f>","<cmd>Sheet<cr>",{desc="Toggle Sheet"})
+command("SheetColor",function(m) m.color() end)
+command("SheetToggleFloat",function(m) m.toggle_layout("float") end)
+command("SheetToggleSidebar",function(m) m.toggle_layout("sidebar") end)
+
+local function shortcut(key,cmd)
+  for _,mode in ipairs({"n","i"}) do
+    if vim.fn.maparg(key,mode) == "" then
+      vim.keymap.set(mode,key,"<cmd>"..cmd.."<cr>",{desc=cmd})
+    end
+  end
 end
+shortcut("<M-f>","SheetToggleSidebar")
+shortcut("<M-m>","SheetToggleFloat")

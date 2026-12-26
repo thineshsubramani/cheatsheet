@@ -45,20 +45,26 @@ The repository root is the plugin. It uses bundled JSON, with no CLI, service or
 ```lua
 {
   "thineshsubramani/cheatsheet",
-  cmd = { "Sheet", "SheetFloat", "SheetRight", "SheetLeft", "SheetFocus" },
-  keys = {
-    { "<M-f>", "<cmd>Sheet<cr>", mode = { "n", "i" }, desc = "Toggle Sheet" },
+  main = "sheet",
+  cmd = {
+    "Sheet", "SheetFloat", "SheetRight", "SheetLeft", "SheetFocus",
+    "SheetToggleFloat", "SheetToggleSidebar", "SheetColor",
   },
-  opts = { layout = "float", side = "right", width = 48, blend = 16 },
+  keys = {
+    { "<M-f>", "<cmd>SheetToggleSidebar<cr>", mode = { "n", "i" }, desc = "Sheet sidebar" },
+    { "<M-m>", "<cmd>SheetToggleFloat<cr>", mode = { "n", "i" }, desc = "Sheet float" },
+  },
+  opts = { layout = "sidebar", side = "right", width = 48, blend = 16, color = true },
 },
 ```
 
-For native packages, clone into ~/.local/share/nvim/site/pack/local/start/cheatsheet. Alt-F is installed in normal mode if free. If the terminal intercepts Alt-F, reassign its menu shortcut or choose another mapping in the plugin entry.
+For native packages, clone into ~/.local/share/nvim/site/pack/local/start/cheatsheet. Alt-F and Alt-M are installed in normal and insert mode if free. If the terminal intercepts Alt-F, reassign its menu shortcut or choose another mapping in the plugin entry.
 
 | Control | Action |
 | --- | --- |
-| Alt-F | Open or close, retaining the query in this session |
-| Alt-M in search | Switch between floating and docked |
+| Alt-F | Toggle the sidebar or dock the current float |
+| Alt-M | Toggle the float or undock the current sidebar |
+| Alt-C in search or :SheetColor | Toggle syntax colors for this session |
 | :SheetLeft / :SheetRight / :SheetFloat | Switch layout, optionally followed by a query |
 | Esc or Enter | Return to code. A dock stays open |
 | :SheetFocus | Re-enter search while the sidebar stays open |
@@ -70,3 +76,5 @@ For native packages, clone into ~/.local/share/nvim/site/pack/local/start/cheats
 Try `:Sheet go for cond struct`, `:Sheet rust borr`, `:Sheet bash loop`, or type `go map ` and select a verb. Use `go help` to list keys. Search ranks exact keys, prefixes, substrings and ordered character matches. A maximum of three distinct cards appears. Separate requests with commas to avoid matching a two-word operation. The CLI and plugin update independently.
 
 Set layout to "sidebar" for a dock on startup. Width is capped at 46% of the editor. Floating windows use Neovim winblend (0 opaque, 100 fully blended). A real split cannot blend with editor text. It uses the terminal background, so transparency depends on your terminal and colorscheme. See [AGENTS.md](AGENTS.md) for authoring rules.
+
+Both layout shortcuts work directly from the editor and keep your query when switching. Color mode uses the syntax files available on your Neovim runtime path and your active theme. Enable syntax with `:syntax enable` if your configuration disables it. Missing syntax files leave plain snippet text. Set `color = false` to start without highlighting.

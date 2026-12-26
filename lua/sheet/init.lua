@@ -19,7 +19,7 @@ local function topic(name)
   return t
 end
 
-local config = { layout = "float", side = "right", width = 48, blend = 16 }
+local config = { layout = "float", side = "right", width = 48, blend = 16, color = true }
 function M.setup(opts)
   config = vim.tbl_extend("force", config, opts or {})
   assert(config.side == "left" or config.side == "right", "sheet: invalid side")
@@ -208,13 +208,35 @@ local function scratch()
   return b
 end
 
+-- Use the runtime syntax files without changing filetype or starting an LSP.
+local syntax = {
+  golang="go", rust="rust", python="python", bash="sh", linux="sh",
+  c="c", cpp="cpp", javascript="javascript", nodejs="javascript",
+  ansible="yaml", terraform="terraform", git="sh", kubernetes="sh",
+  docker="sh", packages="sh",
+}
+
+local function colorize(s,q)
+  local lang = manifest and manifest[q:lower():match("^%s*(%S+)")]
+  local target = config.color and syntax[lang] or ""
+  if target == s.syntax then return end
+  s.syntax = target
+  vim.bo[s.output].syntax = target == "" and "OFF" or target
+end
+
+function M.color()
+  config.color = not config.color
+  if active then colorize(active,active.query) end
+  return config.color
+end
+
 local function open(query)
   local dock = config.layout == "sidebar"
   local width = math.min(96,vim.o.columns-6)
   local height = math.min(28,vim.o.lines-10)
   if width < 22 or height < 3 then return vim.notify("Sheet needs a larger window") end
   if dock and vim.o.columns < 50 then return vim.notify("Use :SheetFloat on narrow screens") end
-  local s = {origin=api.nvim_get_current_win(), selected=1, input=scratch(), output=scratch()}
+  local s = {dock=dock,origin=api.nvim_get_current_win(), selected=1, input=scratch(), output=scratch()}
   if dock then
     api.nvim_set_hl(0,"SheetDock",{default=true,bg="NONE"})
     local side = config.side == "left" and "topleft" or "botright"
@@ -226,7 +248,7 @@ local function open(query)
     api.nvim_win_set_buf(s.prompt,s.input)
     vim.wo[s.prompt].winfixheight = true
     vim.wo[s.prompt].statusline = " SHEET   Tab complete   Alt-M float"
-    vim.wo[s.results].statusline = " Alt-F close   Esc edit"
+    vim.wo[s.results].statusline = " Alt-F close   Alt-C color   Esc edit"
   else
     local top = math.max(0,math.floor((vim.o.lines-height-6)/2))
     local function float(b,row,h,title,enter)
@@ -236,8 +258,8 @@ local function open(query)
         title=title:sub(1,width-2),title_pos="left"
       })
     end
-    s.results = float(s.output,top+3,height," Preview   Ctrl-D/B scroll   Alt-M dock ",false)
-    s.prompt = float(s.input,top,1," Sheet   Tab complete   Alt-F close ",true)
+    s.results = float(s.output,top+3,height," Preview   Ctrl-D/B scroll   Alt-F dock ",false)
+    s.prompt = float(s.input,top,1," Sheet   Tab complete   Alt-M close ",true)
   end
   style(s.results,false,not dock)
   style(s.prompt,true,not dock)
@@ -263,6 +285,7 @@ local function open(query)
     vim.bo[s.output].modifiable = true
     api.nvim_buf_set_lines(s.output,0,-1,false,lines)
     vim.bo[s.output].modifiable = false
+    colorize(s,q)
     api.nvim_buf_clear_namespace(s.output,-1,0,-1)
     for i in ipairs(choices) do
       api.nvim_buf_add_highlight(s.output,-1,i == s.selected and "PmenuSel" or "Comment",i-1,0,-1)
@@ -284,8 +307,10 @@ local function open(query)
     api.nvim_set_current_win(s.origin)
   end
   for _,key in ipairs({"<Esc>","<CR>"}) do bind(key,resume) end
-  for _,key in ipairs({"<M-f>","<C-g>","<C-c>"}) do bind(key,close) end
-  bind("<M-m>",function() M.layout(dock and "float" or "sidebar") end)
+  for _,key in ipairs({"<C-g>","<C-c>"}) do bind(key,close) end
+  bind("<M-m>",function() M.toggle_layout("float") end)
+  bind("<M-f>",function() M.toggle_layout("sidebar") end)
+  bind("<M-c>",M.color)
   bind("<C-u>",function() replace("") end)
   local function move(delta)
     if #s.choices == 0 then return end
@@ -335,6 +360,11 @@ function M.layout(layout,side,query)
   close()
   M.setup({layout=layout,side=side or config.side})
   open(query)
+end
+
+function M.toggle_layout(layout)
+  if active and active.dock == (layout == "sidebar") then return close() end
+  M.layout(layout)
 end
 
 function M.toggle(query)
