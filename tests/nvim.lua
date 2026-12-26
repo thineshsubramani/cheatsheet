@@ -134,6 +134,29 @@ local ok, err = pcall(function()
   assert(preview():find("traceroute"))
   key("<M-f>")
   sheet.limit(3)
+  local names = require("sheet.themes").names
+  assert(#names >= 10)
+  for _,cmd in ipairs({"SheetFloat","SheetRight"}) do
+    vim.cmd(cmd.." linux net")
+    key("<C-Right>")
+    local before = preview()
+    vim.cmd("SheetTheme sage")
+    key("<M-y>")
+    assert(sheet.theme()==names[#names])
+    key("<M-t>")
+    assert(sheet.theme()=="sage")
+    local seen = {}
+    for _,name in ipairs(names) do
+      sheet.theme(name)
+      local ns = vim.api.nvim_get_namespaces()["sheet.colors"]
+      local bg = vim.api.nvim_get_hl(ns,{name="SheetCard"}).bg
+      assert(bg and not seen[bg])
+      seen[bg] = true
+      assert(preview()==before and vim.api.nvim_get_current_line()=="linux net")
+    end
+    assert(not pcall(sheet.theme,"missing") and sheet.theme()==names[#names])
+    key("<C-g>")
+  end
   dofile("tests/sidebar.lua")
   print("Standalone lookup, completion and layout tests passed")
 end)

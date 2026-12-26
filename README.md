@@ -48,13 +48,13 @@ The repository root is the plugin. It uses bundled JSON, with no CLI, service or
   main = "sheet",
   cmd = {
     "Sheet", "SheetFloat", "SheetRight", "SheetLeft", "SheetFocus",
-    "SheetToggleFloat", "SheetToggleSidebar", "SheetColor", "SheetLimit",
+    "SheetToggleFloat", "SheetToggleSidebar", "SheetColor", "SheetLimit", "SheetTheme",
   },
   keys = {
     { "<M-f>", "<cmd>SheetToggleSidebar<cr>", mode = { "n", "i" }, desc = "Sheet sidebar" },
     { "<M-m>", "<cmd>SheetToggleFloat<cr>", mode = { "n", "i" }, desc = "Sheet float" },
   },
-  opts = { layout = "sidebar", side = "right", width = 48, blend = 16, max_cards = 3, color = true },
+  opts = { theme = "sage", layout = "sidebar", side = "right", width = 48, blend = 16, max_cards = 3, color = true },
 },
 ```
 
@@ -64,6 +64,8 @@ For native packages, clone into ~/.local/share/nvim/site/pack/local/start/cheats
 | --- | --- |
 | Alt-F | Toggle the sidebar or dock the current float |
 | Alt-M | Toggle the float or undock the current sidebar |
+| Alt-T / Alt-Y in search | Next / previous theme |
+| :SheetTheme fog | Apply a theme to both layouts. Use Tab to complete names |
 | Alt-C in search or :SheetColor | Toggle syntax colors for this session |
 | :SheetLeft / :SheetRight / :SheetFloat | Switch layout, optionally followed by a query |
 | Esc or Enter | Return to code. A dock stays open |
@@ -75,13 +77,19 @@ For native packages, clone into ~/.local/share/nvim/site/pack/local/start/cheats
 
 Try `:Sheet go for cond struct`, `:Sheet rust borr`, `:Sheet bash loop`, or type `go map ` and select a verb. Use `go help` to list keys. Search ranks exact keys, prefixes, substrings and ordered character matches. Results are paged, with three distinct cards per page by default. Separate requests with commas to avoid matching a two-word operation. The CLI and plugin update independently.
 
-Set layout to "sidebar" for a dock on startup. Width is capped at 46% of the editor. Floating windows use Neovim winblend (0 opaque, 100 fully blended). A real split cannot blend with editor text. It uses the terminal background, so transparency depends on your terminal and colorscheme. See [AGENTS.md](AGENTS.md) for authoring rules.
+Set layout to "sidebar" for a dock on startup. Width is capped at 46% of the editor. Floating windows use Neovim winblend (0 opaque, 100 fully blended). A real split cannot blend with editor text. Use cards = false for a transparent split. See [AGENTS.md](AGENTS.md) for authoring rules.
 
 Both layout shortcuts work directly from the editor and keep your query when switching. Color mode uses the syntax files available on your Neovim runtime path and your active theme. Enable syntax with `:syntax enable` if your configuration disables it. Missing syntax files leave plain snippet text. Set `color = false` to start without highlighting.
 
 ### Sidebar appearance
 
-Sidebar cards use built-in Neovim highlights with one range for each snippet body. Set `cards = false` in plugin opts for the original transparent split. Float transparency uses `blend` independently. To retheme cards override SheetHeading, SheetCard or SheetSearch with nvim_set_hl. The editor tests include a headless timing comparison of both options.
+Both layouts share a session theme. Run `:SheetTheme` to see its name. Set `theme = "fog"` in opts to keep a favorite after restart. Defaults are sage on dark backgrounds and ice on light ones. Use true color (`termguicolors`) for the full palette. Set `cards = false` to disable themes.
+
+- Muted dark — sage, fog, oat, graphite
+- Colorful dark — lavender, rose, lagoon, ember, ocean, midnight
+- Light — linen, ice
+
+Theme changes only update Sheet window highlights. The query, page and syntax toggle stay intact.
 
 ### Page size and Linux diagnostics
 

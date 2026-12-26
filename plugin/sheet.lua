@@ -27,3 +27,12 @@ vim.api.nvim_create_user_command("SheetLimit",function(o)
   local n = require("sheet").limit(o.args)
   vim.notify(("Sheet · %d cards per page"):format(n))
 end,{nargs="?"})
+
+vim.api.nvim_create_user_command("SheetTheme",function(o)
+  local name = require("sheet").theme(o.args)
+  vim.api.nvim_echo({{"Sheet · "..name}},false,{})
+end,{nargs="?",complete=function(prefix)
+  return vim.tbl_filter(function(name)
+    return name:sub(1,#prefix) == prefix
+  end,require("sheet.themes").names)
+end})

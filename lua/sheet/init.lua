@@ -19,11 +19,13 @@ local function topic(name)
   return t
 end
 
-local config = { layout = "float", side = "right", width = 48, blend = 16, color = true, cards = true, max_cards = 3 }
+local themes = require("sheet.themes")
+local config = { theme = vim.o.background == "light" and "ice" or "sage", layout = "float", side = "right", width = 48, blend = 16, color = true, cards = true, max_cards = 3 }
 function M.setup(opts)
   local next_config = vim.tbl_extend("force", config, opts or {})
   local n = next_config.max_cards
   assert(type(n) == "number" and n >= 1 and n % 1 == 0, "sheet: max_cards must be a positive integer")
+  themes.resolve(next_config.theme)
   config = next_config
   assert(config.side == "left" or config.side == "right", "sheet: invalid side")
   assert(config.layout == "float" or config.layout == "sidebar", "sheet: invalid layout")
@@ -179,21 +181,22 @@ end
 -- Reuse the two existing windows. Only two range marks per card.
 local ns = api.nvim_create_namespace("sheet.preview")
 local function palette()
-  local dark = vim.o.background == "dark"
-  local function hl(name,attrs)
-    attrs.default = true
-    api.nvim_set_hl(0,"Sheet"..name,attrs)
+  if active and config.cards then
+    themes.apply(config.theme,active.prompt,active.results)
   end
-  hl("Dock",{bg="NONE"})
-  hl("Panel",{bg=dark and "#090D14" or "#F8FAFD",fg=dark and "#E0E7F1" or "#20334C"})
-  hl("Card",{bg=dark and "#101722" or "#EDF2F7",ctermbg=235})
-  hl("Number",{fg=dark and "#79DFCA" or "#16675B",bold=true})
-  hl("Hint",{fg=dark and "#A5B5CC" or "#495A72"})
-  hl("Selected",{bg=dark and "#192C38" or "#D8EAF4",fg=dark and "#89E4D5" or "#104E48",bold=true})
-  hl("Heading",{bold=true,fg=dark and "#E4ECFF" or "#11675E",
-    bg=dark and "#1A2639" or "#D5EAE9",ctermfg=80,ctermbg=237})
-  hl("Search",{fg=dark and "#F2D598" or "#794D00",
-    bg=dark and "#131F30" or "#E1EAF4",bold=true})
+end
+
+function M.theme(name)
+  if name and name ~= "" then
+    config.theme = themes.resolve(name)
+    palette()
+  end
+  return config.theme
+end
+
+local function cycle(step)
+  local name = M.theme(themes.resolve(config.theme,step))
+  api.nvim_echo({{"Sheet · "..name}},false,{})
 end
 
 local function decorate(buf,lines,heads)
@@ -216,11 +219,12 @@ local function style(w, prompt, floating)
   opt.spell, opt.list, opt.colorcolumn = false,false,""
   if floating then
     opt.winblend = config.blend
-    opt.winhighlight = "Normal:NormalFloat,FloatBorder:FloatBorder"
   else
     opt.winfixwidth = true
-    local base = config.cards and (prompt and "SheetSearch" or "SheetPanel") or "SheetDock"
-    opt.winhighlight = "Normal:"..base..",NormalNC:"..base..",WinSeparator:FloatBorder"
+    if not config.cards then
+      api.nvim_set_hl(0,"SheetDock",{bg="NONE",default=true})
+      opt.winhighlight = "Normal:SheetDock,NormalNC:SheetDock,WinSeparator:FloatBorder"
+    end
   end
 end
 
@@ -281,11 +285,6 @@ local function open(query)
   if dock and vim.o.columns < 50 then return vim.notify("Use :SheetFloat on narrow screens") end
   local s = {dock=dock,origin=api.nvim_get_current_win(), selected=1, input=scratch(), output=scratch()}
   if dock then
-    palette()
-    local theme = api.nvim_create_autocmd("ColorScheme",{callback=palette})
-    api.nvim_create_autocmd("BufWipeout",{buffer=s.input,once=true,callback=function()
-      pcall(api.nvim_del_autocmd,theme)
-    end})
     local side = config.side == "left" and "topleft" or "botright"
     vim.cmd("noautocmd "..side.." vertical "..math.min(config.width,math.floor(vim.o.columns*0.46)).."split")
     s.results = api.nvim_get_current_win()
@@ -295,7 +294,7 @@ local function open(query)
     api.nvim_win_set_buf(s.prompt,s.input)
     vim.wo[s.prompt].winfixheight = true
     vim.wo[s.prompt].statusline = " SHEET   Tab complete   Alt-M float"
-    vim.wo[s.results].statusline = " Alt-F close   Alt-C color   Esc edit"
+    vim.wo[s.results].statusline = " Alt-T theme  Alt-C color  Esc edit"
   else
     local top = math.max(0,math.floor((vim.o.lines-height-6)/2))
     local function float(b,row,h,title,enter)
@@ -305,12 +304,17 @@ local function open(query)
         title=title:sub(1,width-2),title_pos="left"
       })
     end
-    s.results = float(s.output,top+3,height," Preview   Ctrl-D/B scroll   Alt-F dock ",false)
+    s.results = float(s.output,top+3,height," Preview   Alt-T theme   Ctrl-D/B scroll   Alt-F dock ",false)
     s.prompt = float(s.input,top,1," Sheet   Tab complete   Alt-M close ",true)
   end
   style(s.results,false,not dock)
   style(s.prompt,true,not dock)
   active = s
+  palette()
+  local refresh = api.nvim_create_autocmd("ColorScheme",{callback=palette})
+  api.nvim_create_autocmd("BufWipeout",{buffer=s.input,once=true,callback=function()
+    pcall(api.nvim_del_autocmd,refresh)
+  end})
   local function render()
     if active ~= s then return end
     local q = api.nvim_buf_get_lines(s.input,0,1,false)[1] or ""
@@ -320,7 +324,7 @@ local function open(query)
     if not ok then note,cards,choices = tostring(cards),{},{} end
     s.choices = choices
     local lines,heads,hints = {},{},{}
-    local styled = dock and config.cards
+    local styled = config.cards
     for i,item in ipairs(choices) do
       lines[#lines+1] = (i == s.selected and "  › " or "    ")..item.label
     end
@@ -382,6 +386,8 @@ local function open(query)
   bind("<M-m>",function() M.toggle_layout("float") end)
   bind("<M-f>",function() M.toggle_layout("sidebar") end)
   bind("<M-c>",M.color)
+  bind("<M-t>",function() cycle(1) end)
+  bind("<M-y>",function() cycle(-1) end)
   bind("<C-u>",function() replace("") end)
   bind("<C-Right>",function() s.page = s.page+1; render() end)
   bind("<C-Left>",function() s.page = s.page-1; render() end)
