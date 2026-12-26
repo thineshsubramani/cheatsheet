@@ -1,0 +1,142 @@
+- name: var
+  alias:
+  - vars
+  - variable
+  - variables
+  - local
+  - locals
+  syntax: |
+    variable "env" {
+      type    = string
+      default = "dev"
+    }
+    locals { prefix = "api-${var.env}" }
+    output "name" { value = local.prefix }
+  description: Var
+
+- name: for
+  alias:
+  - expression
+  syntax: |
+    locals {
+      ports = [80, 443, 8080]
+      high  = [for p in local.ports : p if p > 100]
+      names = { for i, p in local.ports : "port-${i}" => p }
+    }
+  description: Transform a collection into a tuple or object.
+
+- name: for_each
+  alias:
+  - foreach
+  syntax: |
+    resource "terraform_data" "node" {
+      for_each = { api = 443, web = 80 }
+      input    = { name = each.key, port = each.value }
+    }
+    # Address by stable key: terraform_data.node["api"]
+  description: Terraform 1.4+. Use a map or set of known, non-sensitive strings for keys.
+
+- name: count
+  alias: []
+  syntax: |
+    resource "terraform_data" "worker" {
+      count = 3
+      input = "worker-${count.index}"
+    }
+    # Indexes start at zero. Removing a middle item can shift later identities.
+  description: Count
+
+- name: dynamic
+  alias: []
+  syntax: |
+    # Inside an AWS security group resource
+    dynamic "ingress" {
+      for_each = [80, 443]
+      content {
+        from_port   = ingress.value
+        to_port     = ingress.value
+        protocol    = "tcp"
+        cidr_blocks = ["10.0.0.0/8"]
+      }
+    }
+  description: Generate nested blocks allowed by the provider schema.
+
+- name: cond
+  alias:
+  - if
+  - condition
+  - ternary
+  syntax: |
+    locals { replicas = var.env == "prod" ? 3 : 1 }
+  description: Cond
+
+- name: arr
+  alias:
+  - list
+  - array
+  syntax: |
+    variable "ports" { type = list(number) }
+  description: Arr
+
+- name: struct
+  alias:
+  - object
+  syntax: |
+    variable "node" { type = object({ name = string, port = number }) }
+  description: Struct
+
+- name: map
+  alias:
+  - dict
+  syntax: |
+    variable "labels" { type = map(string) }
+  description: Map
+
+- name: slc
+  alias:
+  - slice
+  syntax: |
+    locals { first_two = slice([1, 2, 3], 0, 2) }
+  description: Slc
+
+- name: string
+  alias:
+  - str
+  syntax: |
+    locals { name = "api-${lower(var.env)}" }
+  description: String
+
+- name: func
+  alias:
+  - fn
+  - function
+  - functions
+  syntax: |
+    # Built-in functions in terraform console
+    length(["a", "b"])
+    merge({ a = 1 }, { b = 2 })
+    try(local.config.port, 443) # assumes local.config exists
+  description: Func
+
+- name: cli
+  alias:
+  - plan
+  - init
+  - validate
+  syntax: |
+    terraform fmt -check -recursive
+    terraform init
+    terraform validate
+    terraform plan
+    terraform state list
+  description: Cli
+
+- name: loop
+  alias:
+  - loops
+  - looops
+  include:
+  - for
+  - for_each
+  - count
+  - dynamic

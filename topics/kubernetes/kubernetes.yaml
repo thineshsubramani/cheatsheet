@@ -1,5 +1,8 @@
 - name: kubectl-get
-  alias: [kget, kgetall]
+  alias:
+  - kget
+  - kgetall
+  - get
   syntax: |
     kubectl get pods                 # list pods in current ns
     kubectl get svc                  # list services
@@ -8,28 +11,36 @@
   description: Basic kubectl get commands to explore Kubernetes objects
 
 - name: kubectl-apply
-  alias: [kapply]
+  alias:
+  - kapply
+  - apply
   syntax: |
     kubectl apply -f pod.yaml       # apply config file
     kubectl apply -k ./myfolder     # apply kustomize folder
   description: Apply manifests to cluster
 
 - name: kubectl-delete
-  alias: [kdel]
+  alias:
+  - kdel
+  - delete
   syntax: |
     kubectl delete pod mypod        # delete single pod
     kubectl delete -f deployment.yaml # delete from manifest
   description: Delete K8s resources
 
 - name: kubectl-describe
-  alias: [kdesc]
+  alias:
+  - kdesc
+  - describe
   syntax: |
     kubectl describe pod mypod      # details of pod
     kubectl describe node mynode    # node info
   description: Show detailed state of resources
 
 - name: kubectl-logs
-  alias: [klogs]
+  alias:
+  - klogs
+  - logs
   syntax: |
     kubectl logs mypod              # logs from pod
     kubectl logs mypod -c mycontainer # logs from specific container
@@ -38,35 +49,45 @@
   description: View logs from pods/containers
 
 - name: kubectl-exec
-  alias: [kexec]
+  alias:
+  - kexec
+  - exec
   syntax: |
     kubectl exec -it mypod -- /bin/bash  # exec into pod
     kubectl exec mypod -- ls /           # run command in pod
   description: Execute command inside running pod
 
 - name: kubectl-port-forward
-  alias: [kpf]
+  alias:
+  - kpf
+  - port-forward
   syntax: |
     kubectl port-forward svc/myservice 8080:80   # svc forward
     kubectl port-forward pod/mypod 8080:80       # pod forward
   description: Forward local port to pod/service
 
 - name: kubectl-cp
-  alias: [kcp]
+  alias:
+  - kcp
+  - cp
   syntax: |
     kubectl cp mypod:/path/in/pod /local/path    # copy from pod
     kubectl cp /local/path mypod:/path/in/pod    # copy to pod
   description: Copy files to/from containers
 
 - name: kubectl-ns
-  alias: [kns]
+  alias:
+  - kns
+  - ns
   syntax: |
     kubectl get ns                    # list namespaces
     kubectl config set-context --current --namespace=my-namespace  # switch ns
   description: Namespace management
 
 - name: kubectl-create
-  alias: [kcreate]
+  alias:
+  - kcreate
+  - create
   syntax: |
     kubectl create deployment nginx --image=nginx         # create deployment
     kubectl create service clusterip mysvc --tcp=80:80     # create svc
@@ -74,13 +95,17 @@
   description: Imperative creation of K8s objects
 
 - name: kubectl-autoscale
-  alias: [kauto]
+  alias:
+  - kauto
+  - autoscale
   syntax: |
     kubectl autoscale deployment nginx --cpu-percent=50 --min=1 --max=5  # HPA setup
   description: Horizontal Pod Autoscaler via kubectl
 
 - name: kubectl-rollout
-  alias: [kroll]
+  alias:
+  - kroll
+  - rollout
   syntax: |
     kubectl rollout status deployment/nginx     # rollout status
     kubectl rollout history deployment/nginx    # rollout history
@@ -88,18 +113,22 @@
   description: Manage deployment rollouts
 
 - name: kubectl-scale
-  alias: [kscale]
+  alias:
+  - kscale
+  - scale
   syntax: |
     kubectl scale deployment nginx --replicas=5 # scale pods manually
   description: Manually scale deployments
 
 - name: kubectl-edit
-  alias: [kedit]
+  alias:
+  - kedit
+  - edit
   syntax: |
     export KUBE_EDITOR="nano"                  # set kube editor as nano
     kubectl edit deployment nginx              # edit live resource
   description: Open resource in editor to edit live config
-  
+
 - name: kubeadm
   alias: [kadm,kubeadm]
   syntax: |
@@ -109,3 +138,117 @@
     kubeadm reset --force             # reset cluster config
   description: Kubeadm commands
 
+- name: pods
+  alias:
+  - pod
+  - po
+  syntax: |
+    kubectl get pods              # Get
+    kubectl describe pod <name>   # Describe
+    kubectl logs <name>           # Logs
+    kubectl exec -it <name> -- /bin/bash # Exec
+    kubectl delete pod <name>     # Delete
+    kubectl port-forward <name> 8080:80 # Port Forward
+    kubectl get pods -o wide      # Wide
+  description: Pods
+
+- name: deployments
+  alias:
+  - deploy
+  syntax: |
+    kubectl get deployments       # Get
+    kubectl create deployment my-dep --image=nginx # Create
+    kubectl scale deployment my-dep --replicas=3 # Scale
+    kubectl rollout status deployment/my-dep # Rollout Status
+    kubectl rollout undo deployment/my-dep # Undo
+    kubectl rollout history deployment/my-dep # History
+  description: Deployments
+
+- name: services
+  alias:
+  - svc
+  syntax: |
+    kubectl get services          # Get (or svc)
+    kubectl expose deployment my-dep --port=80 --type=NodePort # Expose
+    kubectl describe svc <name>   # Describe
+    kubectl delete svc <name>     # Delete
+  description: Services
+
+- name: nodes
+  alias:
+  - node
+  syntax: |
+    kubectl get nodes             # Get
+    kubectl describe node <name>  # Describe
+    kubectl top nodes             # Top (Resource usage)
+    kubectl cordon <node>         # Cordon (Mark unschedulable)
+    kubectl drain <node>          # Drain
+  description: Nodes
+
+- name: crictl
+  alias: []
+  syntax: |
+    crictl pods                   # Pods
+    crictl ps                     # Ps (List containers)
+    crictl images                 # Images
+    crictl pull <image>           # Pull
+    crictl logs <container_id>    # Logs
+    crictl exec -it <container_id> sh # Exec
+    crictl inspect <container_id> # Inspect
+    crictl stats                  # Stats
+    crictl rmi <image_id>         # Rmi
+  description: Crictl (Container Runtime Interface)
+
+- name: ctr
+  alias: []
+  syntax: |
+    ctr images pull docker.io/library/nginx:latest # Images Pull
+    ctr images ls                 # Images List
+    ctr run -d docker.io/library/nginx:latest my-nginx # Run
+    ctr containers ls             # Containers
+    ctr tasks ls                  # Tasks (Running processes)
+    ctr tasks kill <container_id> # Kill
+    ctr ns ls                     # Namespaces
+    ctr containers delete <container_id> # Delete
+  description: Ctr (Containerd CLI)
+
+- name: troubleshoot
+  alias:
+  - debug
+  syntax: |
+    kubectl get events --sort-by=.metadata.creationTimestamp # Events
+    kubectl explain pod.spec      # Explain
+    kubectl top pods              # Top Pods
+  description: Troubleshooting
+
+- name: helm
+  alias: []
+  syntax: |
+    helm list                     # List
+    helm install my-release my-chart # Install
+    helm uninstall my-release     # Uninstall
+    helm repo add stable <url>    # Repo Add
+  description: Helm (Bonus)
+
+- name: rbac
+  alias: []
+  syntax: |
+    kubectl get roles             # Roles
+    kubectl get rolebindings      # Bindings
+    kubectl auth can-i create pods # Auth Can-I
+  description: RBAC
+
+- name: ingress
+  alias: []
+  syntax: |
+    kubectl get ingress           # Get
+    kubectl describe ingress <name> # Describe
+  description: Ingress
+
+- name: storage
+  alias: []
+  syntax: |
+    kubectl get pvc               # PVC
+    kubectl get pv                # PV
+    kubectl get sc                # SC
+  description: Storage

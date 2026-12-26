@@ -100,7 +100,13 @@
   description: Quick one-liner commands for ad-hoc execution
 
 - name: variables_and_facts
-  alias: [vars, facts, register, set_fact]
+  alias:
+  - vars
+  - facts
+  - register
+  - set_fact
+  - var
+  - variables
   syntax: |
     - name: Set static variable
       vars:
@@ -118,25 +124,6 @@
       set_fact:
         my_var: "dynamic_value"
   description: Variables, facts, and output capture
-
-- name: loops_conditionals
-  alias: [loop, with_items, when, condition]
-  syntax: |
-    - name: Create multiple users
-      ansible.builtin.user:
-        name: "{{ item }}"
-        state: present
-      loop:
-        - alice
-        - bob
-        - charlie
-
-    - name: Install package only on Debian
-      ansible.builtin.package:
-        name: nginx
-        state: present
-      when: ansible_facts['os_family'] == "Debian"
-  description: Control flow with loops and conditions
 
 - name: templates_and_jinja
   alias: [jinja, template, config]
@@ -265,3 +252,103 @@
       - us-central1-a
   description: Use Ansible to manage cloud resources and dynamic inventory
 
+- name: for
+  alias:
+  - with_items
+  - loops_conditionals
+  syntax: |
+    - name: Show service ports
+      ansible.builtin.debug:
+        msg: "{{ svc.name }}:{{ svc.port }}"
+      loop:
+        - { name: api, port: 443 }
+        - { name: web, port: 80 }
+      loop_control:
+        loop_var: svc
+  description: For
+
+- name: until
+  alias:
+  - retry
+  syntax: |
+    - name: Wait for local health check
+      ansible.builtin.uri:
+        url: http://localhost:8080/health
+      register: health
+      until: health.status | default(0) == 200
+      retries: 5
+      delay: 2
+  description: Until
+
+- name: jinja-for
+  alias: []
+  syntax: |
+    # In a .j2 template
+    {% for host in groups['webservers'] %}
+    server {{ host }}:443;
+    {% endfor %}
+  description: Jinja for
+
+- name: cond
+  alias:
+  - if
+  - condition
+  - when
+  syntax: |
+    - ansible.builtin.debug:
+        msg: Enterprise Linux
+      when: ansible_facts['os_family'] == 'RedHat'
+  description: Cond
+
+- name: string
+  alias:
+  - str
+  syntax: |
+    - ansible.builtin.debug:
+        msg: "{{ inventory_hostname | lower }}"
+  description: String
+
+- name: arr
+  alias:
+  - list
+  - array
+  syntax: |
+    - ansible.builtin.debug:
+        msg: [80, 443]
+  description: Arr
+
+- name: slc
+  alias:
+  - slice
+  syntax: |
+    - ansible.builtin.debug:
+        msg: "{{ ports[:2] }}"
+  description: Slc
+
+- name: struct
+  alias:
+  - map
+  - dict
+  syntax: |
+    - ansible.builtin.debug:
+        msg: { name: api, port: 443 }
+  description: Struct
+
+- name: func
+  alias:
+  - function
+  - filter
+  - fn
+  syntax: |
+    - ansible.builtin.debug:
+        msg: "{{ ports | join(',') }}"
+  description: Func
+
+- name: loop
+  alias:
+  - loops
+  - looops
+  include:
+  - for
+  - until
+  - jinja-for

@@ -1,8 +1,3 @@
-- name: all
-  alias: [everything, full]
-  syntax: compiled
-  description: Aggregated Python syntax sections
-
 - name: vars
   alias: [variables, assign, data, var]
   syntax: |
@@ -12,7 +7,12 @@
   description: Variable assignment basics
 
 - name: ls
-  alias: [list, files, dir]
+  alias:
+  - list
+  - files
+  - dir
+  - arr
+  - array
   syntax: |
     lst = [1, 2, 3]      # define list
     lst.append(4)        # add element at end
@@ -45,26 +45,25 @@
   description: Set basics
 
 - name: if_else
-  alias: [branch, condition, if, else]
+  alias:
+  - branch
+  - condition
+  - if
+  - else
+  - cond
   syntax: |
     if x > 0: print("Pos")
     elif x == 0: print("Zero")
     else: print("Neg")
   description: Simple if-elif-else statement
 
-- name: loops
-  alias: [for_loop, while_loop, iterate, loop, for, while]
-  syntax: |
-    for i in range(3): print(i)
-
-    while x > 0:
-        x -= 1
-        print(x)
-  description: Basic for and while loops
-
-
 - name: func
-  alias: [functions, def, call]
+  alias:
+  - functions
+  - def
+  - call
+  - fn
+  - function
   syntax: |
     def add(a, b):       # function def
         return a + b
@@ -73,7 +72,9 @@
   description: Python functions basics
 
 - name: lambda
-  alias: [anon, inline, func]
+  alias:
+  - anon
+  - inline
   syntax: |
     f = lambda x: x*2    # anon func
     print(f(4))          # prints 8
@@ -112,7 +113,9 @@
   description: Classes basics
 
 - name: decorators
-  alias: [wrap, modify, func]
+  alias:
+  - wrap
+  - modify
   syntax: |
     def decorator(func):
         def wrapper():
@@ -163,13 +166,15 @@
   description: File input/output
 
 - name: comprehension_dict
-  alias: [dictcomp, comprehension]
+  alias:
+  - dictcomp
   syntax: |
     squared = {x: x*x for x in range(5)} # dict comprehension
   description: Dictionary comprehension
 
 - name: comprehension_set
-  alias: [setcomp, comprehension]
+  alias:
+  - setcomp
   syntax: |
     unique = {x for x in range(5)}       # set comprehension
   description: Set comprehension
@@ -245,7 +250,8 @@
   description: itertools utilities
 
 - name: functools
-  alias: [tools, decorator]
+  alias:
+  - decorator
   syntax: |
     from functools import lru_cache
 
@@ -257,7 +263,8 @@
   description: functools utilities
 
 - name: dataclasses
-  alias: [class, decorator, data]
+  alias:
+  - struct
   syntax: |
     from dataclasses import dataclass
 
@@ -279,13 +286,16 @@
   description: Memory profiling (needs external package)
 
 - name: typechecking_runtime
-  alias: [mypy, typing]
+  alias:
+  - mypy
   syntax: |
     # Run: mypy script.py
   description: Static type checking tool (external)
 
 - name: multiprocessing_queue
-  alias: [mp, queue, parallel]
+  alias:
+  - mp
+  - queue
   syntax: |
     from multiprocessing import Process, Queue
 
@@ -333,7 +343,8 @@
   description: Run shell commands
 
 - name: functools_partial
-  alias: [partial, functools]
+  alias:
+  - partial
   syntax: |
     from functools import partial
 
@@ -345,7 +356,9 @@
   description: Partial function application
 
 - name: csv
-  alias: [comma, file, spreadsheet]
+  alias:
+  - comma
+  - spreadsheet
   syntax: |
     import csv
 
@@ -394,3 +407,48 @@
         print("Inside")
   description: Custom context managers
 
+- name: for
+  alias:
+  - for_loop
+  - iterate
+  syntax: |
+    for i, v in enumerate(xs): print(i, v)
+    for k, v in d.items(): print(k, v)
+  description: For
+
+- name: while
+  alias:
+  - while_loop
+  syntax: |
+    while n > 0:
+        n -= 1
+  description: While
+
+- name: slc
+  alias:
+  - slice
+  syntax: |
+    xs[1:3]
+  description: Slc
+
+- name: char
+  alias: []
+  syntax: |
+    s[0]
+  description: Char
+
+- name: string
+  alias:
+  - str
+  syntax: |
+    s = " api ".strip().upper()
+    print(f"host={s}")
+  description: String
+
+- name: loop
+  alias:
+  - loops
+  - looops
+  include:
+  - for
+  - while

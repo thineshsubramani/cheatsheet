@@ -1,0 +1,138 @@
+- name: globals
+  alias: []
+  syntax: |
+    __dirname                     // Dir
+    __filename                    // File
+    process.env                   // Process Env
+    process.argv                  // Process Argv
+    process.exit()                // Process Exit
+    console.log()                 // Console Log
+    console.error()               // Console Error
+  description: Globals
+
+- name: modules
+  alias: []
+  syntax: |
+    const fs = require('fs');     // Import
+    module.exports = { func };    // Export
+    const myMod = require('./myMod'); // Local
+  description: Modules (CommonJS)
+
+- name: fs
+  alias: []
+  syntax: |
+    fs.readFileSync('file.txt', 'utf8'); // Read
+    fs.writeFileSync('file.txt', 'data'); // Write
+    fs.readFile('file.txt', (err, data) => ...) // Async Read
+    const fs = require('fs').promises; await fs.readFile(...) // Promises
+  description: File System (fs)
+
+- name: path
+  alias: []
+  syntax: |
+    path.join(__dirname, 'public') // Join
+    path.resolve('file.txt')      // Resolve
+    path.extname('file.txt')      // Ext
+    path.parse('/path/to/file.txt') // Parse
+  description: Path Module
+
+- name: http
+  alias: []
+  syntax: |
+    http.createServer((req, res) => ...) // Create
+    server.listen(3000);          // Listen
+    res.writeHead(200, { 'Content-Type': 'text/plain' }); // Headers
+    res.end('Hello');             // End
+  description: HTTP Server
+
+- name: events
+  alias: []
+  syntax: |
+    const EventEmitter = require('events'); // Import
+    const myEmitter = new EventEmitter(); // Init
+    myEmitter.on('event', () => ...) // Listen
+    myEmitter.emit('event');      // Emit
+  description: Events
+
+- name: streams
+  alias: []
+  syntax: |
+    fs.createReadStream('file.txt') // Read
+    fs.createWriteStream('dest.txt') // Write
+    readStream.pipe(writeStream)  // Pipe
+  description: Streams
+
+- name: npm
+  alias: []
+  syntax: |
+    npm init -y                   // Init
+    npm install package           // Install
+    npm install -D nodemon        // Dev
+    npm run start                 // Run
+    npm uninstall package         // Uninstall
+  description: NPM
+
+- name: os
+  alias: []
+  syntax: |
+    const os = require('os');     // Import
+    os.cpus()                     // CPU
+    os.totalmem()                 // Mem Total
+    os.freemem()                  // Mem Free
+    os.platform()                 // Platform
+  description: OS Module
+
+- name: buffer
+  alias: []
+  syntax: |
+    Buffer.from("Hello")          // Create
+    Buffer.alloc(10)              // Alloc
+    buf.toString()                // String
+    Buffer.concat([b1, b2])       // Concat
+  description: Buffer
+
+- name: process
+  alias: []
+  syntax: |
+    exec('ls', (err, stdout) => ...) // Exec
+    spawn('ls', ['-la'])          // Spawn
+    fork('script.js')             // Fork
+  description: Child Process
+
+- name: crypto
+  alias: []
+  syntax: |
+    crypto.createHash('sha256').update(data).digest('hex') // Hash
+    crypto.randomBytes(16).toString('hex') // Random
+  description: Crypto
+
+- name: url
+  alias: []
+  syntax: |
+    new URL('https://example.com') // Parse
+    url.searchParams.get('q')     // Params
+  description: URL Module
+
+- name: util
+  alias: []
+  syntax: |
+    util.promisify(fs.readFile)   // Promisify
+    util.format('%s:%s', 'foo', 'bar') // Format
+  description: Util Module
+
+- name: express
+  alias: []
+  syntax: |
+    const app = express();        // App
+    app.get('/', (req, res) => res.send('Hi')); // Get
+    app.listen(3000);             // Listen
+    app.use(express.json());      // Middleware
+  description: Express (Basic)
+
+- name: debug
+  alias: []
+  syntax: |
+    node --inspect index.js       // Inspect
+    console.time()                // Console Time
+    console.timeEnd()             // Console TimeEnd
+  description: Debugging

@@ -10,7 +10,10 @@
   description: Minimal C program structure
 
 - name: variables-types
-  alias: [types]
+  alias:
+  - types
+  - var
+  - vars
   syntax: |
     int i = 10;             // Integer
     float f = 3.14f;        // Float
@@ -39,7 +42,7 @@
   description: Core of C memory control
 
 - name: arrays-strings
-  alias: [arr, str]
+  alias: []
   syntax: |
     int arr[3] = {1, 2, 3};         // Static array
     char name[] = "thinesh";        // Null-terminated string
@@ -209,3 +212,67 @@
     /proc/self/maps      // Memory layout of running process
     /dev/null            // Data sink
   description: Important C + Linux system paths
+
+- name: for
+  alias: []
+  syntax: |
+    for (int i = 0; i < 5; ++i) { /* work */ }
+  description: For
+
+- name: while
+  alias: []
+  syntax: |
+    while (n > 0) { --n; }
+    do { ++n; } while (n < 3);
+  description: While
+
+- name: arr
+  alias:
+  - array
+  syntax: |
+    int xs[] = {1, 2, 3};
+  description: Arr
+
+- name: string
+  alias:
+  - str
+  syntax: |
+    char name[] = "api";
+  description: String
+
+- name: func
+  alias:
+  - fn
+  - function
+  syntax: |
+    int add(int a, int b) { return a + b; }
+  description: Func
+
+- name: cond
+  alias:
+  - if
+  - condition
+  syntax: |
+    if (n > 0) { --n; } else { n = 0; }
+  description: Cond
+
+- name: char
+  alias: []
+  syntax: |
+    char c = 'A';
+  description: Char
+
+- name: slc
+  alias:
+  - slice
+  syntax: |
+    int *p = xs + 1; // pass length separately, keep xs alive
+  description: Slc
+
+- name: loop
+  alias:
+  - loops
+  - looops
+  include:
+  - for
+  - while

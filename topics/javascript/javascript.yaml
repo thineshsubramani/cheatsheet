@@ -1,0 +1,202 @@
+- name: var
+  alias: []
+  syntax: |
+    Log: console.log("Hello");
+    Variables: let x = 1; const y = 2; var z = 3;
+    Types: String, Number, Boolean, Null, Undefined, Symbol, Object
+  description: Basics
+
+- name: func
+  alias:
+  - fn
+  - function
+  syntax: |
+    Declaration: function add(a, b) { return a + b; }
+    Expression: const add = function(a, b) { return a + b; }
+    Arrow: const add = (a, b) => a + b;
+  description: Functions
+
+- name: string
+  alias:
+  - str
+  syntax: "Template:  Hello ${name} \nLength: s.length\nMethods: split(), trim(), slice(), replace(), toUpperCase()\n"
+  description: Strings
+
+- name: arr
+  alias:
+  - array
+  syntax: |
+    Create: const arr = [1, 2, 3];
+    Add: push(), unshift()
+    Remove: pop(), shift()
+    Methods: map(), filter(), reduce(), find(), includes()
+    Spread: const newArr = [...arr, 4, 5];
+  description: Arrays
+
+- name: object
+  alias:
+  - struct
+  syntax: |
+    Create: const obj = { key: "value" };
+    Access: obj.key or obj["key"]
+    Keys/Values: Object.keys(obj), Object.values(obj)
+    Destructure: const { key } = obj;
+    Spread: const newObj = { ...obj, newKey: 1 };
+  description: Objects
+
+- name: async
+  alias: []
+  syntax: |
+    Promise: new Promise((resolve, reject) => ...)
+    Async: async function fetchData() { ... }
+    Await: const data = await fetch(url);
+    Try/Catch: try { ... } catch (err) { ... }
+  description: Async / Await
+
+- name: dom
+  alias: []
+  syntax: |
+    Select: document.querySelector(".class")
+    Select All: document.querySelectorAll("div")
+    Text: el.textContent = "Hello";
+    Style: el.style.color = "red";
+    Event: el.addEventListener("click", () => ...)
+  description: DOM Manipulation
+
+- name: json
+  alias: []
+  syntax: |
+    Parse: JSON.parse(str)
+    Stringify: JSON.stringify(obj)
+  description: JSON
+
+- name: class
+  alias: []
+  syntax: |
+    Define: class User { constructor(n) { this.name = n; } }
+    Method: sayHi() { ... }
+    Extend: class Admin extends User { ... }
+  description: Classes
+
+- name: module
+  alias: []
+  syntax: |
+    Export: export const x = 1;
+    Default: export default function() { ... }
+    Import: import { x } from './file';
+    Import Default: import func from './file';
+  description: Modules (ES6)
+
+- name: error
+  alias: []
+  syntax: |
+    Throw: throw new Error("Msg");
+    Try: try { ... } catch (e) { ... } finally { ... }
+  description: Error Handling
+
+- name: math
+  alias: []
+  syntax: |
+    Random: Math.random()
+    Floor: Math.floor(x)
+    Ceil: Math.ceil(x)
+    Max: Math.max(a, b)
+  description: Math
+
+- name: date
+  alias: []
+  syntax: |
+    Now: new Date()
+    Parse: Date.parse("2023-01-01")
+    Methods: getDate(), getMonth(), getFullYear()
+  description: Dates
+
+- name: storage
+  alias: []
+  syntax: |
+    Local: localStorage.setItem('key', 'val')
+    Get: localStorage.getItem('key')
+    Session: sessionStorage.setItem('key', 'val')
+  description: Storage
+
+- name: timer
+  alias: []
+  syntax: |
+    Timeout: setTimeout(() => ..., 1000)
+    Interval: setInterval(() => ..., 1000)
+    Clear: clearTimeout(id), clearInterval(id)
+  description: Timers
+
+- name: regex
+  alias: []
+  syntax: |
+    Literal: /pattern/flags
+    Test: /abc/.test("abcde")
+    Match: str.match(/abc/)
+    Replace: str.replace(/abc/, "xyz")
+  description: Regex
+
+- name: set
+  alias: []
+  syntax: |
+    Set: const s = new Set([1, 2, 2]); (Unique)
+    Map: const m = new Map(); m.set('k', 'v');
+  description: Sets & Maps
+
+- name: fetch
+  alias: []
+  syntax: |
+    Get: fetch(url).then(res => res.json())
+    Post: fetch(url, { method: 'POST', body: ... })
+  description: Fetch API
+
+- name: for
+  alias: []
+  syntax: |
+    for (const v of xs) console.log(v);
+    for (let i = 0; i < xs.length; i++) console.log(xs[i]);
+  description: For
+
+- name: while
+  alias: []
+  syntax: |
+    while (n > 0) { n--; }
+    do { n++; } while (n < 3);
+  description: While
+
+- name: slc
+  alias:
+  - slice
+  syntax: |
+    xs.slice(1, 3)
+  description: Slc
+
+- name: char
+  alias: []
+  syntax: |
+    s[0] // UTF-16 code unit
+  description: Char
+
+- name: cond
+  alias:
+  - if
+  - condition
+  syntax: |
+    const state = n > 0 ? "busy" : "idle";
+  description: Cond
+
+- name: map
+  alias: []
+  syntax: |
+    const hits = new Map();
+    hits.set("api", 1);
+    console.log(hits.get("api"));
+  description: Map
+
+- name: loop
+  alias:
+  - loops
+  - looops
+  include:
+  - for
+  - while

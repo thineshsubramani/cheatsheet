@@ -1,8 +1,3 @@
-- name: all
-  alias: [full]
-  syntax: compiled
-  description: Aggregated GoLang syntax sections
-
 - name: array
   alias: [arr,a,arrays]
   syntax: |
@@ -25,12 +20,16 @@
   description: Go slices basics
 
 - name: function
-  alias: [fn,func,f,functions]
+  alias:
+  - fn
+  - func
+  - f
+  - functions
   syntax: |
     func add(a int, b int) int {
         return a + b
     }
-    func sub(a int, b int)(int,float){}
+    func sub(a, b int) int { return a - b }
   description: Go functions
 
 - name: struct
@@ -67,7 +66,12 @@
   description: Interface basics
 
 - name: goroutine
-  alias: [go,gr,groutine,rountine]
+  alias:
+  - go
+  - gr
+  - groutine
+  - rountine
+  - goroutines
   syntax: |
     go func() {
         fmt.Println("Running")
@@ -75,18 +79,14 @@
   description: Launch goroutine (concurrent func)
 
 - name: condition
-  alias: [cond,ifelse]
+  alias:
+  - cond
+  - ifelse
+  - if
   syntax: |
     if x > 10 {fmt.Println("Big number")
     } else {  fmt.Println("Small number")}
   description: If-else condition
-
-- name: for loop
-  alias: [loop, range, for]
-  syntax: |
-    for i := 0; i < n; i++ { /* logic */ }         // standard loop
-    for i := range data { /* logic */ }            // range-based
-    for condition { /* logic */ }                  // conditional loop
 
 - name: make_command
   alias: [make, makes]
@@ -105,7 +105,8 @@
   description: Cross-compiling Go binaries
 
 - name: string
-  alias: [str,s]
+  alias:
+  - str
   syntax: |
     str := "hello"
     str := `Multiline string`
@@ -114,7 +115,7 @@
     str2 := string(b)            // bytes to string
     str3 := string(r)            // runes to string
   description: String, byte, rune conversions
-  
+
 - name: fmt
   alias: [print,format,strformat,stdout]
   syntax: |
@@ -147,8 +148,12 @@
   description: Printing, formatting bytes, runes, strings, decimals using fmt package
 
 - name: runes
-  alias: [rn, rune]
+  alias:
+  - rn
+  - rune
+  - char
   syntax: |
+    var ch rune = 'λ'
     r := []rune("世界")
     fmt.Println(len(r))          // count runes, not bytes
   description: Rune basics (Unicode code points)
@@ -236,7 +241,6 @@
     }
   description: Struct-based FIFO queue with enqueue/dequeue and loop
 
-
 - name: csv
   alias: [csv]
   syntax: |
@@ -304,7 +308,7 @@
     fmt.Println(string(buf[:n]))                // print received data
     conn.Write([]byte("pong"))                  // send response to client
   description: Basic TCP server accept and respond
-  
+
 - name: go_command
   alias: [gocmd, cmd, gocommands, gocommand]
   syntax: |
@@ -337,3 +341,160 @@
     "log"        // simple structured logging
     "flag"       // CLI arg parser
   description: Most-used Go standard libraries for system, net, I/O, and backend work
+
+- name: main
+  alias: []
+  syntax: |
+    Main: package main; func main() {}
+    Import: import "fmt" or import ( "fmt"; "os" )
+  description: Program Entry
+
+- name: convert
+  alias:
+  - strconv
+  syntax: |
+    Import: import "strconv"
+    Str->Int: i, _ := strconv.Atoi("123")
+    Int->Str: s := strconv.Itoa(123)
+    Str->Bytes: b := []byte(s)
+    Bytes->Str: s := string(b)
+    Str->Runes: r := []rune(s)
+    Runes->Str: s := string(r)
+    Runes->Char: fmt.Printf("%c", r)
+    Char->Rune: r := 'a'
+    Str->Slice: strs := strings.Split(s, "")
+    Slice->Str: s := strings.Join(strs, "")
+  description: String Conversions
+
+- name: error
+  alias: []
+  syntax: |
+    Define: type error interface { Error() string }
+    Check: if err != nil { return err }
+    New: errors.New("msg")
+  description: Error Handling
+
+- name: sort
+  alias: []
+  syntax: |
+    Sort: sort.Ints(s), sort.Strings(s)
+    Custom: sort.Slice(s, func(i, j int) bool { return s[i] < s[j] })
+    Math: math.Max(x, y), math.Abs(x)
+    MaxInt: math.MaxInt64
+  description: Sorting & Math
+
+- name: bitwise
+  alias: []
+  syntax: |
+    Ops: &, |, ^ (XOR), &^ (clear), <<, >>
+  description: Bitwise
+
+- name: time
+  alias: []
+  syntax: |
+    Now: time.Now()
+    Format: t.Format("2006-01-02")
+    Diff: t2.Sub(t1)
+  description: Time
+
+- name: http
+  alias: []
+  syntax: |
+    Get: http.Get(url)
+    Server: http.ListenAndServe(":8080", nil)
+  description: HTTP
+
+- name: context
+  alias:
+  - ctx
+  syntax: |
+    Background: context.Background()
+    Timeout: context.WithTimeout(ctx, time.Second)
+  description: Context
+
+- name: regex
+  alias: []
+  syntax: |
+    Compile: regexp.MustCompile(pattern)
+    Match: re.MatchString(s)
+  description: Regex
+
+- name: test
+  alias: []
+  syntax: |
+    Func: func TestX(t *testing.T)
+    Run: go test -v
+  description: Testing
+
+- name: concurrency
+  alias: []
+  syntax: |
+    Go: go func() {}()
+    Chan: ch := make(chan int)
+    Send/Recv: ch <- v, v := <-ch
+    WaitGroup: var wg sync.WaitGroup; wg.Add(1); wg.Done(); wg.Wait()
+  description: Concurrency
+
+- name: modules
+  alias: []
+  syntax: |
+    Init: go mod init name
+    Tidy: go mod tidy
+  description: Modules
+
+- name: var
+  alias:
+  - vars
+  - variable
+  - variables
+  - const
+  syntax: |
+    var retries int             // zero value 0
+    var host = "localhost"
+    const limit = 3
+    port, ok := ports[host]     // inside a function, at least one new variable
+  description: Var
+
+- name: for
+  alias:
+  - range
+  syntax: |
+    for i := 0; i < n; i++ { fmt.Println(i) }
+    for i := range n { fmt.Println(i) } // Go 1.22+
+    for i, v := range xs { fmt.Println(i, v) }
+    for k, v := range m { fmt.Println(k, v) } // unordered
+    for v := range ch { fmt.Println(v) }      // until closed and drained
+  description: For
+
+- name: while
+  alias: []
+  syntax: |
+    for n > 0 { n-- }  // condition only
+    for {              // indefinite
+        if done() { break }
+        work()
+    }
+  description: While
+
+- name: channel
+  alias:
+  - chan
+  - select
+  syntax: |
+    ch := make(chan int, 1)
+    go func() { defer close(ch); ch <- 42 }()
+    select {
+    case v, ok := <-ch:
+        if ok { fmt.Println(v) }
+    case <-ctx.Done():
+        return
+    }
+  description: Channel
+
+- name: loop
+  alias:
+  - loops
+  - looops
+  include:
+  - for
+  - while

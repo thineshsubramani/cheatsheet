@@ -53,7 +53,10 @@
   description: DNS converts human-friendly names to IPs. Backbone of the web. Misconfig = instant outage.
 
 - name: vlan
-  alias: [vlan,802.1q,virtual-lan]
+  alias:
+  - vlan
+  - 802.1q
+  - virtual-lan
   syntax: |
     VLAN ID: Tag (1-4094) assigned to segment broadcast domains
     802.1Q: Tagging protocol for VLAN traffic over trunk links
@@ -71,7 +74,9 @@
   description: BGP handles inter-network routing (Internet backbone). Powers AWS/GCP/VPC peering and cloud edge routing.
 
 - name: mtu
-  alias: [mtu,packet-size]
+  alias:
+  - mtu
+  - packet-size
   syntax: |
     MTU: Max size of a packet without fragmentation (e.g. 1500 bytes for Ethernet)
     Lower MTU = less fragmentation, more overhead
@@ -103,14 +108,13 @@
   description: CIDR blocks define subnet sizes. Smaller mask = larger subnet. Useful in firewalling, VPC design, and route planning.
 
 - name: subnetting
-  alias: [subnet,subnetting]
-  syntax: |
-    Breaks large IP block into smaller subnets  
-    Helps isolate networks (e.g. frontend vs backend)  
-    Supports hierarchical IP allocation  
-    Tools: `ipcalc`, `subnetcalc`, `cidr.xyz`  
-    /24 → 4x /26 (each has 64 IPs)  
-  description: Subnetting is slicing IP space to reduce broadcast domains and control traffic. Vital in cloud VPC and corporate nets.
+  alias:
+  - subnetting
+  syntax: "Breaks large IP block into smaller subnets  \nHelps isolate networks (e.g. frontend vs backend)  \nSupports\
+    \ hierarchical IP allocation  \nTools: `ipcalc`, `subnetcalc`, `cidr.xyz`  \n/24 → 4x /26 (each has 64 IPs)\
+    \  \n"
+  description: Subnetting is slicing IP space to reduce broadcast domains and control traffic. Vital in cloud VPC
+    and corporate nets.
 
 - name: ip-classes
   alias: [ip-class,classful, ipcls, ipclass]
@@ -156,14 +160,11 @@
   description: Ports identify services. Critical for firewall config, service exposure, and SRE debugging.
 
 - name: bgp-deep
-  alias: [bgp,bgp-path]
-  syntax: |
-    Path vector protocol  
-    eBGP (external) uses TTL=1, iBGP (internal) uses full mesh  
-    Attributes: AS_PATH, NEXT_HOP, LOCAL_PREF, MED  
-    Default route: 0.0.0.0/0 advertisement  
-    BGP hijacking: Malicious prefix injection  
-    Used in: GCP Cloud Router, AWS TGW, IXPs  
+  alias:
+  - bgp-path
+  syntax: "Path vector protocol  \neBGP (external) uses TTL=1, iBGP (internal) uses full mesh  \nAttributes: AS_PATH,\
+    \ NEXT_HOP, LOCAL_PREF, MED  \nDefault route: 0.0.0.0/0 advertisement  \nBGP hijacking: Malicious prefix injection\
+    \  \nUsed in: GCP Cloud Router, AWS TGW, IXPs  \n"
   description: BGP controls how Internet routes flow. Cloud networking and edge peering heavily depend on it.
 
 - name: switch
@@ -218,14 +219,11 @@
     Protocol: RFC 826  
   description: ARP bridges IP logic with MAC delivery. Key for L2 comms — and a popular attack vector too.
 
-- name: vlan
-  alias: [vlan,virtual-lan]
-  syntax: |
-    Logical LAN separation over the same switch  
-    Tagging via 802.1Q (VLAN ID 1–4094)  
-    Native VLAN = Untagged traffic  
-    Requires trunk ports to carry multiple VLANs  
-    Helps isolate traffic: dev vs prod, HR vs Eng  
+- name: vlan-details
+  alias: []
+  syntax: "Logical LAN separation over the same switch  \nTagging via 802.1Q (VLAN ID 1–4094)  \nNative VLAN = Untagged\
+    \ traffic  \nRequires trunk ports to carry multiple VLANs  \nHelps isolate traffic: dev vs prod, HR vs Eng \
+    \ \n"
   description: VLANs slice your switch into isolated networks. Core concept for modern SRE and datacenter design.
 
 - name: layer2-vs-layer3
@@ -287,14 +285,10 @@
     Used by switches to forward traffic  
   description: Frames are L2 envelopes around packets. They stay local and define how switches handle your traffic.
 
-- name: mtu
-  alias: [mtu,max-transmission-unit]
-  syntax: |
-    Max packet size: default 1500 bytes (Ethernet)  
-    Higher MTU = fewer packets, lower CPU  
-    Too high? = fragmentation or drop  
-    Adjust via: `ip link set dev eth0 mtu 1400`  
-    Used in VPN/tunnels to avoid PMTUD issues  
+- name: mtu-details
+  alias:
+  - max-transmission-unit
+  syntax: "Max packet size: default 1500 bytes (Ethernet)  \nHigher MTU = fewer packets, lower CPU  \nToo high?\
+    \ = fragmentation or drop  \nAdjust via: `ip link set dev eth0 mtu 1400`  \nUsed in VPN/tunnels to avoid PMTUD\
+    \ issues  \n"
   description: MTU tuning is low-key important. It affects VPN, Kubernetes CNI, and performance during file transfers.
-
-

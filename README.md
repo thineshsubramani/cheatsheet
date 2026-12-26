@@ -1,40 +1,22 @@
-# Universal Commands YAML with Aliases
+# Offline reference catalog
 
-This repo holds a structured YAML dataset of essential commands and snippets — starting with **Linux** but designed to expand across multiple languages and platforms like **Go**, **Python**, **Rust**, **C**, **Kubernetes**, and more.
+[Install sheet](https://github.com/thineshsubramani/sheet-cli) and run `sheet sync`. This repository owns all snippets and aliases. Selected references from [cheat-sh](https://github.com/thineshsubramani/cheat-sh) are now maintained here. No shell file is sourced.
 
-## Why YAML + Aliases?
+Use `sheet help`, `sheet rust help`, `sheet go for`, `sheet tf loop`, `sheet ansible loop`, or `sheet linux triage`. The coding vocabulary is **var string char arr slc map for while loop cond struct func** where applicable. Use the nearest idiom where a language lacks the exact type. Terraform has no imperative while loop. Ansible uses until for retries. Node.js syntax lives under js.
 
-* **Aliases** let you hit topics with multiple search terms (e.g., `svc`, `svcs`, or `service` for systemd stuff).
-* The clean YAML format makes it easy to **scale and extend** into any tech domain.
-* Acts as a **single source of truth** for commands, helping automate docs, cheat sheets, APIs, or CLIs.
+## Editing
 
-## How It Works with Sheet CLI
+Register a topic in main.yaml and use a list of cards under topics/. Names and aliases are case insensitive. Keep shortcuts unique within a topic. Groups refer to ordinary cards in display order.
 
-* The [sheet CLI](https://github.com/thinesh40/sheet-cli) fetches this YAML live.
-* Search by topic or alias to instantly get commands/snippets in your terminal.
-* Supports **multiple domains**, so you’ll soon find Go stdlib, Python, Rust, Kubernetes commands here too.
-
-### Examples:
-
-```bash
-sheet linux network
-sheet go fmt
-sheet python io
-sheet k8s pods
+```yaml
+- name: for
+  alias: [range]
+  syntax: |
+    for i := range xs { fmt.Println(i) }
+  description: Iterate over indices
+- name: loop
+  alias: [loops]
+  include: [for]
 ```
 
-All thanks to the alias and extensible structure.
-
-## Future Plans
-
-* Add YAML sections for Go, Python, Rust, C, Kubernetes, and more.
-* Build APIs and integrations (IDEs, chatbots) using this dataset as a unified backend.
-* Enable users to add custom commands/snippets for their favorite tools and languages.
-
-## Contributing
-
-PRs welcome! Add your language/topic with `name`, `alias`, and `syntax` blocks in the same YAML style.
-
----
-
-This keeps your repo future-ready, clean, and powerful for multiple DevOps and SRE toolsets. Want me to help draft example YAML sections for Rust or Kubernetes next?
+Run `python3 validate.py` with PyYAML installed and `sheet -backend . sync` to preview locally. Use `sheet sync` to switch back to GitHub. Snippets are reference fragments, sometimes with assumed variables or imports. Review commands before running them. The historical auto-rag export is separate from the live catalog.

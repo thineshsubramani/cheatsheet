@@ -1,0 +1,376 @@
+- name: main
+  alias: []
+  syntax: |
+    Main: fn main() {}
+    Print: println!("Hello, world!");
+    Import: use std::io;
+  description: Program Entry
+
+- name: types
+  alias: []
+  syntax: |
+    Integers: i8, u8, i32, u32, i64, isize
+    Floats: f32, f64
+    Bool: bool (true, false)
+    Char: char ('a', 'ℤ')
+    Tuple: let tup: (i32, f64, u8) = (500, 6.4, 1);
+    Array: let a = [1, 2, 3, 4, 5];
+  description: Data Types
+
+- name: enum
+  alias:
+  - match
+  - enums
+  syntax: |
+    Define: enum IpAddrKind { V4, V6 }
+    Data: enum Message { Write(String), Move { x: i32, y: i32 } }
+    Match: match coin { Coin::Penny => 1, _ => 0 }
+    If Let: if let Some(3) = some_u8_value { ... }
+  description: Enums & Match
+
+- name: vec
+  alias:
+  - vector
+  - vectors
+  syntax: |
+    Create: let v: Vec<i32> = Vec::new();
+    Macro: let v = vec![1, 2, 3];
+    Push: v.push(5);
+    Get: &v[2] or v.get(2) (Option)
+    Iter: for i in &v { println!("{}", i); }
+  description: Vectors
+
+- name: linkedlist
+  alias: []
+  syntax: |
+    Use: use std::collections::LinkedList;
+    Create: let mut list = LinkedList::new();
+    Push: list.push_back(1);
+    Iter: for val in list.iter() { ... }
+  description: Linked List
+
+- name: stack
+  alias: []
+  syntax: |
+    Vec (Array): let mut s = Vec::new();
+    Vec Ops: s.push(1); s.pop();
+    LinkedList: let mut s = LinkedList::new();
+    List Ops: s.push_front(1); s.pop_front();
+  description: Stack
+
+- name: queue
+  alias: []
+  syntax: |
+    VecDeque: use std::collections::VecDeque;
+    VecDeque Ops: let mut q = VecDeque::new(); q.push_back(1); q.pop_front();
+    LinkedList: let mut q = LinkedList::new();
+    List Ops: q.push_back(1); q.pop_front();
+  description: Queue
+
+- name: generic
+  alias:
+  - generics
+  syntax: |
+    Func: fn largest<T>(list: &[T]) -> T { ... }
+    Struct: struct Point<T> { x: T, y: T }
+    Enum: enum Option<T> { Some(T), None }
+  description: Generics
+
+- name: trait
+  alias:
+  - traits
+  syntax: |
+    Define: trait Summary { fn summarize(&self) -> String; }
+    Impl: impl Summary for NewsArticle { ... }
+    Bound: pub fn notify<T: Summary>(item: &T) { ... }
+    Where: where T: Display + Clone, U: Clone + Debug
+  description: Traits
+
+- name: closure
+  alias:
+  - closures
+  syntax: |
+    Define: let expensive_closure = |num| { ... };
+    Type: Fn, FnMut, FnOnce
+    Move: let equal_to_x = move |z| z == x;
+  description: Closures
+
+- name: iter
+  alias:
+  - iterator
+  - iterators
+  syntax: |
+    Create: let v1_iter = v1.iter();
+    Adapt: v1.iter().map(|x| x + 1)
+    Consume: let v2: Vec<_> = v1.iter().collect();
+    Filter: v1.into_iter().filter(|s| s.len() > 3)
+  description: Iterators
+
+- name: smart-pointer
+  alias: []
+  syntax: |
+    Box: let b = Box::new(5); (Heap)
+    Deref: impl Deref for MyBox<T>
+    Drop: impl Drop for CustomSmartPointer
+    Rc: Rc::new(...) (Reference Counting)
+    RefCell: RefCell::new(...) (Interior Mutability)
+  description: Smart Pointers
+
+- name: concurrency
+  alias:
+  - thread
+  - threads
+  syntax: |
+    Thread: thread::spawn(|| { ... });
+    Join: handle.join().unwrap();
+    Channel: let (tx, rx) = mpsc::channel();
+    Send: tx.send(val).unwrap();
+    Recv: rx.recv().unwrap();
+    Mutex: let m = Mutex::new(5);
+  description: Concurrency
+
+- name: macro
+  alias: []
+  syntax: |
+    Print: println!("Hello")
+    Vector: vec![1, 2, 3]
+    Format: format!("Hello {}", name)
+    Panic: panic!("error")
+    Todo: todo!("implement later")
+  description: Macros
+
+- name: test
+  alias:
+  - testing
+  syntax: |
+    Module: #[cfg(test)] mod tests { ... }
+    Test: #[test] fn it_works() { ... }
+    Assert: assert_eq!(2 + 2, 4);
+    Fail: assert!(false, "oops");
+  description: Testing
+
+- name: file
+  alias: []
+  syntax: |
+    Read All: fs::read_to_string("foo.txt")
+    Write: fs::write("foo.txt", b"Hello")
+    Open: let f = File::open("foo.txt")?;
+    BufReader: let reader = BufReader::new(f);
+  description: File I/O
+
+- name: cargo
+  alias: []
+  syntax: |
+    New: cargo new my_project
+    Build: cargo build
+    Run: cargo run
+    Check: cargo check
+    Test: cargo test
+    Doc: cargo doc --open
+  description: Cargo
+
+- name: var
+  alias:
+  - vars
+  - variable
+  - variables
+  - let
+  - mut
+  - const
+  syntax: |
+    let n = 1;
+    let n = n + 1;          // shadow
+    let mut count = 0;
+    count += n;
+    const LIMIT: usize = 64;
+  description: Var
+
+- name: for
+  alias:
+  - range
+  syntax: |
+    for i in 0..3 { println!("{i}"); }       // excludes 3
+    for i in (1..=3).rev() { println!("{i}"); }
+    let mut xs = vec![10, 20];
+    for (i, v) in xs.iter().enumerate() { println!("{i}: {v}"); }
+    for v in &mut xs { *v += 1; }
+    for v in xs { println!("{v}"); }         // consumes xs
+  description: For
+
+- name: while
+  alias: []
+  syntax: |
+    let mut n = 3;
+    while n > 0 { n -= 1; }
+    let mut jobs = vec![1, 2];
+    while let Some(job) = jobs.pop() { println!("{job}"); }
+  description: While
+
+- name: infinite
+  alias:
+  - break
+  - continue
+  - label
+  syntax: |
+    let mut n = 0;
+    let result = loop {
+        n += 1;
+        if n < 3 { continue; }
+        break n * 2;
+    };
+    'outer: for i in 0..5 {
+        for j in 0..5 { if i + j > 4 { break 'outer; } }
+    }
+  description: Infinite
+
+- name: ownership
+  alias:
+  - own
+  - move
+  - copy
+  - clone
+  syntax: |
+    let a = String::from("api");
+    let b = a;           // move, a is no longer usable
+    let c = b.clone();   // independent allocation, O(bytes)
+    let n = 7;
+    let m = n;           // i32 is Copy, n remains usable
+    drop(b);             // releases b, c remains valid
+  description: Ownership
+
+- name: borrow
+  alias:
+  - borrowing
+  - ref
+  - references
+  - mutable
+  syntax: |
+    fn inspect(s: &str) -> usize { s.len() }
+    fn edit(s: &mut String) { s.push('!'); }
+    let mut name = String::from("api");
+    let (a, b) = (&name, &name);
+    println!("{} {}", inspect(a), inspect(b));
+    edit(&mut name); // shared borrows ended at their last use
+    println!("{name}");
+  description: Many shared borrows or one exclusive borrow of the same data at a time.
+
+- name: lifetime
+  alias:
+  - lifetimes
+  syntax: |
+    fn longer<'a>(x: &'a str, y: &'a str) -> &'a str {
+        if x.len() >= y.len() { x } else { y }
+    }
+    // The result cannot outlive either input. Annotations do not extend storage.
+  description: Lifetime
+
+- name: string
+  alias:
+  - str
+  - strings
+  syntax: |
+    let view: &str = "api";
+    let mut s = String::from(view);
+    s.push_str("-01");
+    let borrowed: &str = &s;
+    let prefix = s.get(..3); // None at invalid UTF-8 boundaries
+  description: String
+
+- name: char
+  alias:
+  - chars
+  - rune
+  syntax: |
+    let c: char = 'λ';
+    for ch in "aλ".chars() { println!("{ch}"); }
+    let second = "aλ".chars().nth(1); // Option<char>, linear scan
+  description: Char
+
+- name: arr
+  alias:
+  - array
+  - arrays
+  syntax: |
+    let xs: [u8; 4] = [0; 4];
+    let first = xs[0];
+    let maybe = xs.get(4); // None
+  description: Arr
+
+- name: slc
+  alias:
+  - slice
+  - slices
+  syntax: |
+    let mut xs = [10, 20, 30];
+    let head: &[i32] = &xs[..2];
+    println!("{head:?}");
+    let tail = &mut xs[1..];
+    tail[0] = 42;
+  description: Slc
+
+- name: cond
+  alias:
+  - if
+  - condition
+  - ifelse
+  syntax: |
+    let state = if n == 0 { "idle" } else { "busy" };
+    if let Some(v) = items.first() { println!("{v:?}"); }
+  description: Cond
+
+- name: struct
+  alias:
+  - structs
+  - impl
+  syntax: |
+    struct Host { name: String, port: u16 }
+    impl Host {
+        fn addr(&self) -> String { format!("{}:{}", self.name, self.port) }
+    }
+    let api = Host { name: "api".into(), port: 443 };
+    let web = Host { port: 80, ..api }; // moves name
+  description: Struct
+
+- name: func
+  alias:
+  - function
+  - functions
+  - fn
+  syntax: |
+    fn add(a: i32, b: i32) -> i32 { a + b }
+    fn first(xs: &[i32]) -> Option<i32> { xs.first().copied() }
+  description: Func
+
+- name: map
+  alias:
+  - hashmap
+  - dict
+  syntax: |
+    use std::collections::HashMap;
+    let mut hits = HashMap::new();
+    *hits.entry("api").or_insert(0) += 1;
+    if let Some(n) = hits.get("api") { println!("{n}"); }
+  description: Map
+
+- name: error
+  alias:
+  - result
+  - option
+  - errors
+  syntax: |
+    fn port(raw: &str) -> Result<u16, std::num::ParseIntError> {
+        let n = raw.parse::<u16>()?; // propagate Err
+        Ok(n)
+    }
+    let p = port("443").unwrap_or(80);
+    let first = [1, 2].first().copied().unwrap_or_default();
+  description: Error
+
+- name: loop
+  alias:
+  - loops
+  - looops
+  include:
+  - for
+  - while
+  - infinite

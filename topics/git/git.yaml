@@ -25,7 +25,12 @@
   description: Stage and commit changes
 
 - name: git-merge-rebase
-  alias: [gmerge, grebase,rebase, merge]
+  alias:
+  - gmerge
+  - grebase
+  - rebase
+  - merge
+  - merge-rebase
   syntax: |
     git merge feature                                # merge feature → current
     git rebase main                                  # rebase on main
@@ -34,7 +39,12 @@
   description: Merge or rebase branches
 
 - name: git-push-pull
-  alias: [gpush, gpull,push,pull]
+  alias:
+  - gpush
+  - gpull
+  - push
+  - pull
+  - push-pull
   syntax: |
     git push origin branch                           # push branch
     git push -u origin branch                        # set upstream

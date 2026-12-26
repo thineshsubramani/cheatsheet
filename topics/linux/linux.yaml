@@ -1,8 +1,3 @@
-- name: all
-  alias: [all, linux, cmds]
-  syntax: compiled
-  description: Aggregated Linux commands for DevOps/SRE
-
 - name: file-operations
   alias: [file, fs]
   syntax: |
@@ -290,7 +285,6 @@
     ping -c 10 google.com     # Latency test
     mtr google.com            # Network path analysis
 
-
 - name: time
   alias: [date, ntp]
   syntax: |
@@ -390,7 +384,8 @@
     dmesg | grep -i "protection"  # View active protections
 
 - name: security-audit
-  alias: [audit, lynis]
+  alias:
+  - lynis
   description: System security auditing tools
   syntax: |
     sudo lynis audit system     # Comprehensive audit
@@ -400,3 +395,132 @@
     sudo auditctl -l           # View audit rules
     sudo chkrootkit            # Rootkit check
     sudo rkhunter --checkall   # Malware scan
+
+- name: triage
+  alias:
+  - debug
+  - sre
+  syntax: |
+    uptime                 # load includes runnable and uninterruptible tasks
+    vmstat 1 5             # skip first report, compare r and b
+    free -h                # check available, not just free
+    iostat -xz 1 3         # await and queue depth, compare with baseline
+    ss -s                  # socket state counts
+    journalctl -p warning -b -n 30 --no-pager
+  description: Triage
+
+- name: cpu
+  alias:
+  - uptime
+  syntax: |
+    uptime
+    nproc
+    ps -eo pid,comm,stat,pcpu --sort=-pcpu | head
+    pidstat -u 1 5         # interval CPU by process (sysstat)
+    cat /proc/pressure/cpu # time tasks waited to run
+  description: Cpu
+
+- name: memory
+  alias:
+  - mem
+  - ram
+  - free
+  - oom
+  syntax: |
+    free -h
+    ps -eo pid,comm,rss --sort=-rss | head   # RSS in KiB, includes shared pages
+    cat /proc/pressure/memory
+    journalctl -k -b --grep='Out of memory|Killed process'
+  description: Memory
+
+- name: vmstat
+  alias: []
+  syntax: |
+    vmstat 1 5   # first rates cover time since boot
+    # r runnable | b blocked | si/so swap traffic
+    # us user | sy kernel | id idle | wa I/O wait | st stolen by hypervisor
+  description: Vmstat
+
+- name: io
+  alias:
+  - iostat
+  syntax: |
+    iostat -xz -y 1 5     # sysstat, skip boot averages
+    # await includes queue time (ms), aqu-sz is average queue depth
+    # %util alone cannot prove saturation on NVMe
+    pidstat -d 1 5        # attribute reads and writes to processes
+    df -hT
+    df -i                 # inode exhaustion
+  description: Io
+
+- name: ss
+  alias:
+  - sockets
+  - ports
+  - listen
+  syntax: |
+    ss -lntp              # listening TCP, numeric, process if visible
+    ss -lunp              # listening UDP
+    ss -tin state established
+    ss -tan state syn-recv
+    ss -lnt 'sport = :443' # Recv-Q pending accepts, Send-Q backlog limit
+  description: Ss
+
+- name: journalctl
+  alias:
+  - logs
+  syntax: |
+    journalctl -u nginx -b --since "15 min ago" --no-pager
+    journalctl -u nginx -f
+    journalctl -k -b -p warning
+    journalctl --list-boots
+  description: Journalctl
+
+- name: systemctl
+  alias:
+  - service
+  syntax: |
+    systemctl status nginx --no-pager
+    systemctl show nginx -p Result -p ExecMainStatus -p NRestarts
+    systemctl cat nginx
+    systemctl --failed
+  description: Systemctl
+
+- name: dns
+  alias:
+  - dig
+  syntax: |
+    getent ahosts example.com          # system resolver
+    dig +time=2 +tries=1 example.com A # DNS query
+    cat /etc/resolv.conf
+  description: Dns
+
+- name: curl
+  alias:
+  - http
+  syntax: |
+    curl -sS -o /dev/null -w 'dns=%{time_namelookup} tcp=%{time_connect} tls=%{time_appconnect} first=%{time_starttransfer} total=%{time_total}\n' https://example.com
+    # Seconds from start, subtract consecutive values for phase durations.
+  description: Curl
+
+- name: builtin
+  alias:
+  - builtins
+  syntax: |
+    type -a printf         # builtin vs external command
+    help read
+    printf '%s\n' "$PATH"
+    read -r load1 load5 load15 rest < /proc/loadavg
+    ulimit -Sn             # shell soft open-file limit
+    jobs -l
+  description: Builtin
+
+- name: fd
+  alias:
+  - lsof
+  syntax: |
+    pid=1234
+    ls -l "/proc/$pid/fd"
+    grep 'open files' "/proc/$pid/limits"
+    lsof -p "$pid"
+  description: Fd

@@ -6,7 +6,10 @@
   description: Script interpreter declaration
 
 - name: variables
-  alias: [vars, env]
+  alias:
+  - vars
+  - env
+  - var
   syntax: |
     name="Thinesh"           # set variable
     echo $name               # use variable
@@ -31,16 +34,12 @@
     fi
   description: Conditional logic in Bash
 
-- name: loops
-  alias: [loop, iter, for, while]
-  syntax: |
-    for i in {1..5}; do echo $i; done   # simple for loop
-    while [[ $i -lt 5 ]]; do ((i++)); done  # while loop
-    until [[ $done == "yes" ]]; do break; done # until loop
-  description: Looping constructs
-
 - name: functions
-  alias: [func, def, function]
+  alias:
+  - func
+  - def
+  - function
+  - fn
   syntax: |
     greet() {
       echo "Hello $1"
@@ -66,7 +65,11 @@
   description: String manipulation
 
 - name: arrays
-  alias: [arr, list, a]
+  alias:
+  - arr
+  - list
+  - a
+  - array
   syntax: |
     arr=(a b c)
     echo ${arr[1]}           # index access
@@ -75,7 +78,11 @@
   description: Indexed array handling
 
 - name: associative-arrays
-  alias: [dict, hashmap, map]
+  alias:
+  - dict
+  - hashmap
+  - map
+  - struct
   syntax: |
     declare -A kv
     kv["env"]="prod"
@@ -184,3 +191,39 @@
     ./heavy.sh &             # run in background
     wait $!                  # wait for bg job
   description: Run and control background tasks
+
+- name: for
+  alias:
+  - iter
+  syntax: |
+    for f in ./*.log; do [[ -f "$f" ]] && printf "%s\n" "$f"; done
+    for ((i=0; i<5; i++)); do echo "$i"; done
+  description: For
+
+- name: while
+  alias: []
+  syntax: |
+    while IFS= read -r line; do echo "$line"; done < input.txt
+    until test -f ready; do sleep 1; done
+  description: While
+
+- name: slc
+  alias:
+  - slice
+  syntax: |
+    part=("${xs[@]:1:2}")
+  description: Slc
+
+- name: char
+  alias: []
+  syntax: |
+    echo "${s:0:1}"
+  description: Char
+
+- name: loop
+  alias:
+  - loops
+  - looops
+  include:
+  - for
+  - while
