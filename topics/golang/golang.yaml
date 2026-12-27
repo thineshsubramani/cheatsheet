@@ -929,3 +929,26 @@
   include:
   - file-read
   - file-write
+
+- name: worker-pool
+  alias:
+  - worker pool
+  syntax: |-
+    func worker(ctx context.Context, jobs <-chan int) {
+      for {
+        select {
+        case <-ctx.Done(): return
+        case n, ok := <-jobs:
+          if !ok { return }
+          process(n)
+        }
+      }
+    }
+- name: http-timeout
+  alias:
+  - http timeout
+  syntax: |-
+    client := &http.Client{Timeout: 5*time.Second}
+    resp, err := client.Get(url)
+    if err != nil { return err }
+    defer resp.Body.Close()

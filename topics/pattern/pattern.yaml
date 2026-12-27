@@ -1,0 +1,27 @@
+- name: factory
+  syntax: |-
+    type Store interface { Get(string) string }
+    func NewStore() Store { return &MemoryStore{} }
+    # MemoryStore must implement Store.
+- name: strategy
+  syntax: |-
+    type Score func(int) int
+    func Rank(n int, score Score) int { return score(n) }
+- name: observer
+  syntax: |-
+    type Listener func(string)
+    func Emit(ls []Listener, event string) {
+      for _, f := range ls { f(event) }
+    }
+    # Synchronous O(n). Slow handlers block delivery.
+- name: adapter
+  syntax: |-
+    type WriterFunc func([]byte) (int, error)
+    func (f WriterFunc) Write(p []byte) (int, error) { return f(p) }
+    # Adapt a function to io.Writer.
+- name: builder
+  syntax: |-
+    var b strings.Builder
+    b.WriteString("api")
+    b.WriteByte('/')
+    path := b.String()

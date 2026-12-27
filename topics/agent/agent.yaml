@@ -1,0 +1,29 @@
+- name: tool
+  syntax: |-
+    {"name":"read_metrics","arguments":{"service":"api","window_s":60}}
+    # Example request. Dispatch only allowlisted handlers.
+- name: state
+  syntax: |-
+    enum State { Plan, Validate, Execute, Observe, Done }
+    # Bound steps, elapsed time and total tool calls.
+- name: context
+  syntax: |-
+    let keep = history.len().saturating_sub(8);
+    let recent = &history[keep..];
+    # Keep tool/result pairs together and enforce token limits separately.
+- name: validate
+  syntax: |-
+    #[derive(serde::Deserialize)]
+    #[serde(deny_unknown_fields)]
+    struct Args { window_s: u16 }
+    // Reject unless (1..=300).contains(&args.window_s)
+- name: retry
+  syntax: |-
+    for attempt in 0..3u32 {
+        match read_metrics().await {
+            Ok(v) => return Ok(v),
+            Err(e) if attempt == 2 || !transient(&e) => return Err(e),
+            _ => tokio::time::sleep(std::time::Duration::from_millis(100 << attempt)).await,
+        }
+    }
+    # Idempotent reads only. Supply final fallback error.

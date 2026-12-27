@@ -1,0 +1,32 @@
+- name: dns
+  syntax: |-
+    getent ahosts "$HOST"
+- name: tcp
+  syntax: |-
+    nc -vz -w 3 "$HOST" "$PORT"
+- name: tls
+  syntax: |-
+    openssl s_client -connect "$HOST:443" -servername "$HOST" -verify_hostname "$HOST" -verify_return_error </dev/null
+- name: udp
+  syntax: |-
+    ss -uanp
+- name: epoll
+  syntax: |-
+    epoll_ctl(epfd, EPOLL_CTL_ADD, fd, &event);
+    int n = epoll_wait(epfd, events, 64, 1000);
+    # Linux C. For edge-triggered reads drain nonblocking fd to EAGAIN.
+- name: buffer
+  syntax: |-
+    ss -tinm
+    # Inspect TCP queues and socket memory.
+- name: frame
+  alias:
+  - framing
+  syntax: |-
+    let mut hdr = [0u8; 4];
+    stream.read_exact(&mut hdr)?;
+    let n = u32::from_be_bytes(hdr);
+    if n > 65536 { return Err("oversize".into()); }
+    let mut buf = vec![0; n as usize];
+    stream.read_exact(&mut buf)?;
+    # Rust std::io::Read, boxed error. TCP has no message boundaries.

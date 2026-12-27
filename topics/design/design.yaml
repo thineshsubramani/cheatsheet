@@ -1,0 +1,16 @@
+- name: cache
+  syntax: |-
+    Cache-aside: read cache → miss → fetch DB → populate with TTL + jitter.
+    Invalidate after successful writes. Bound stale reads.
+- name: queue
+  syntax: |-
+    Ack after durable processing. Deduplicate by event ID.
+    Watch oldest message age and retry volume.
+- name: consistency
+  syntax: |-
+    Read your writes: return a version on write.
+    If replica version is behind, wait briefly or read primary.
+- name: partition
+  syntax: |-
+    hash(tenant_id) % shards
+    # Check hot tenants. Modulo remaps most keys when shard count changes.

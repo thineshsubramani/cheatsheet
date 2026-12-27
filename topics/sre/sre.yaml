@@ -1,0 +1,330 @@
+- name: latency
+  include:
+  - latency-1
+  - latency-2
+  - latency-3
+- name: telemetry
+  include:
+  - telemetry-1
+  - telemetry-2
+  - telemetry-3
+- name: cpu
+  include:
+  - cpu-1
+  - cpu-2
+  - cpu-3
+- name: memory
+  include:
+  - memory-1
+  - memory-2
+  - memory-3
+- name: network
+  include:
+  - network-1
+  - network-2
+  - network-3
+- name: pending
+  include:
+  - pending-1
+  - pending-2
+  - pending-3
+- name: leak
+  include:
+  - leak-1
+  - leak-2
+  - leak-3
+- name: rust-slow
+  include:
+  - rust-slow-1
+  - rust-slow-2
+  - rust-slow-3
+  alias:
+  - rust slow
+- name: aws-timeout
+  include:
+  - aws-timeout-1
+  - aws-timeout-2
+  - aws-timeout-3
+  alias:
+  - aws timeout
+- name: gcp-timeout
+  include:
+  - gcp-timeout-1
+  - gcp-timeout-2
+  - gcp-timeout-3
+  alias:
+  - gcp timeout
+- name: latency-1
+  alias:
+  - latency 1
+  syntax: |-
+    1/3 · promql p99
+    Confirm tail latency
+    histogram_quantile(0.99, sum by (le,job) (rate(http_request_duration_seconds_bucket[5m])))
+    Look for: Compare the same route before and after the spike
+    Next: If only one route changed, scope the next checks to it
+- name: latency-2
+  alias:
+  - latency 2
+  syntax: |-
+    2/3 · traceql duration
+    Locate a slow span
+    { duration > 500ms }
+    Look for: Compare parent time with downstream spans
+    Next: If a child dominates, inspect its service
+- name: latency-3
+  alias:
+  - latency 3
+  syntax: |-
+    3/3 · logql error
+    Correlate failures in the same window
+    {job="api"} |~ "(?i)error|timeout|retry"
+    Look for: Look for retries or timeouts
+    Next: If quiet, try sre cpu and inspect queue depth
+- name: telemetry-1
+  alias:
+  - telemetry 1
+  syntax: |-
+    1/3 · shell
+    Check readiness from the scraper host
+    curl -fsS http://localhost:9090/-/ready
+    Look for: HTTP 200 means ready to serve queries
+    Next: If refused, check listener and port first
+- name: telemetry-2
+  alias:
+  - telemetry 2
+  syntax: |-
+    2/3 · shell
+    Inspect discovery and lastError
+    curl -fsS 'http://localhost:9090/api/v1/targets?state=active' | jq '.data.activeTargets[] | {scrapeUrl,health,lastError}'
+    Look for: Missing job vs down target
+    Next: Missing means check discovery or relabeling. Down means check scrape URL
+- name: telemetry-3
+  alias:
+  - telemetry 3
+  syntax: |-
+    3/3 · promql target
+    Check actual scrape status
+    up{job="api"}
+    Look for: 1 healthy, 0 failed, empty means no matching series
+    Next: If up, check metric names and dashboard filters
+- name: cpu-1
+  alias:
+  - cpu 1
+  syntax: |-
+    1/3 · shell
+    Separate user, kernel and steal time
+    # One hot core despite low overall CPU?
+    mpstat -P ALL 1 5
+    Look for: One busy core vs all cores
+    Next: High steal points to host contention
+- name: cpu-2
+  alias:
+  - cpu 2
+  syntax: |-
+    2/3 · shell
+    Locate the busy process
+    # Which PID is busy right now?
+    pidstat -u -r -d 1 5
+    Look for: Compare repeated intervals
+    Next: For Go, profile that service during load
+- name: cpu-3
+  alias:
+  - cpu 3
+  syntax: |-
+    3/3 · shell
+    Find hot functions
+    go tool pprof -top 'http://localhost:6060/debug/pprof/profile?seconds=15'
+    Look for: Compare flat vs cumulative CPU
+    Next: Reproduce under matched load before optimizing
+- name: memory-1
+  alias:
+  - memory 1
+  syntax: |-
+    1/3 · shell
+    Check available memory and swap use
+    # Real memory pressure or page cache?
+    free -h
+    free -m -s 1 -c 5
+    Look for: Low available memory (check vmstat for active swapping)
+    Next: Check process RSS before assuming a leak
+- name: memory-2
+  alias:
+  - memory 2
+  syntax: |-
+    2/3 · shell
+    Inspect live Go allocations
+    go tool pprof -top -inuse_space http://localhost:6060/debug/pprof/heap
+    Look for: Compare retained bytes with RSS
+    Next: If heap is stable inspect native or mapped memory
+- name: memory-3
+  alias:
+  - memory 3
+  syntax: |-
+    3/3 · shell
+    Separate churn from retention
+    go tool pprof -top -alloc_space http://localhost:6060/debug/pprof/allocs
+    Look for: Large cumulative allocation alone is normal
+    Next: Compare equal intervals and GC rate
+- name: network-1
+  alias:
+  - network 1
+  syntax: |-
+    1/3 · shell
+    Resolve from the affected host
+    getent ahosts "$HOST"
+    Look for: Compare returned IPs to expected endpoints
+    Next: Wrong IP means inspect resolver or service discovery
+- name: network-2
+  alias:
+  - network 2
+  syntax: |-
+    2/3 · shell
+    Check TCP reachability
+    nc -vz -w 3 "$HOST" "$PORT"
+    Look for: Refused vs timeout
+    Next: Check listener on refusal, routing and filters on timeout
+- name: network-3
+  alias:
+  - network 3
+  syntax: |-
+    3/3 · shell
+    Check certificate and SNI
+    openssl s_client -connect "$HOST:443" -servername "$HOST" -verify_hostname "$HOST" -verify_return_error </dev/null
+    Look for: Look for verification errors
+    Next: If valid, check HTTP status and timing with linux curl
+- name: pending-1
+  alias:
+  - pending 1
+  syntax: |-
+    1/3 · shell
+    Inspect scheduler evidence
+    kubectl describe pod "$POD" -n "$NS"
+    Look for: FailedScheduling vs volume or image errors
+    Next: Follow the specific reason before changing resources
+- name: pending-2
+  alias:
+  - pending 2
+  syntax: |-
+    2/3 · shell
+    Check node constraints
+    kubectl describe nodes
+    Look for: Compare taints and labels with pod rules
+    Next: If eligible, check requests vs allocatable
+- name: pending-3
+  alias:
+  - pending 3
+  syntax: |-
+    3/3 · shell
+    Check claim binding
+    kubectl get pvc -n "$NS"
+    Look for: Pending PVC or missing class
+    Next: Check provisioner events and binding mode
+- name: leak-1
+  alias:
+  - leak 1
+  syntax: |-
+    1/3 · shell
+    Check blocked Go stacks
+    curl -fsS 'http://localhost:6060/debug/pprof/goroutine?debug=2' | head -80
+    Look for: Stacks accumulating after load subsides
+    Next: Inspect channel consumers and cancellation
+- name: leak-2
+  alias:
+  - leak 2
+  syntax: |-
+    2/3 · shell
+    Check retained objects
+    go tool pprof -top -inuse_space http://localhost:6060/debug/pprof/heap
+    Look for: Compare two snapshots after similar traffic
+    Next: If stable check goroutine counts over time
+- name: leak-3
+  alias:
+  - leak 3
+  syntax: |-
+    3/3 · shell
+    Identify synchronization delays
+    go tool pprof -top http://localhost:6060/debug/pprof/block
+    Look for: Requires block sampling enabled
+    Next: Trace ownership of blocked sends and missing receivers
+- name: rust-slow-1
+  alias:
+  - rust-slow 1
+  syntax: |-
+    1/3 · shell
+    Remove debug build overhead
+    cargo build --release
+    Look for: Compare same input and flags
+    Next: If still slow, sample a running process
+- name: rust-slow-2
+  alias:
+  - rust-slow 2
+  syntax: |-
+    2/3 · shell
+    Locate hot symbols
+    perf top -p "$PID"
+    Look for: Look for copies or allocation hotspots
+    Next: If CPU is mostly idle inspect I/O waits
+- name: rust-slow-3
+  alias:
+  - rust-slow 3
+  syntax: |-
+    3/3 · shell
+    Inspect counters during load
+    perf stat -e cycles,instructions,cache-misses,context-switches -p "$PID" -- sleep 10
+    Look for: Compare context switches and cache misses
+    Next: Change one variable and measure again
+- name: aws-timeout-1
+  alias:
+  - aws-timeout 1
+  syntax: |-
+    1/3 · shell
+    Verify endpoint from the caller
+    getent ahosts "$HOST"
+    Look for: Unexpected public vs private address
+    Next: Check DNS zone and VPC resolver
+- name: aws-timeout-2
+  alias:
+  - aws-timeout 2
+  syntax: |-
+    2/3 · shell
+    Inspect load balancer health
+    aws elbv2 describe-target-health --target-group-arn "$TG_ARN"
+    Look for: Look for unhealthy reason codes
+    Next: Check configured health path and target port
+- name: aws-timeout-3
+  alias:
+  - aws-timeout 3
+  syntax: |-
+    3/3 · shell
+    Inspect security group rules
+    aws ec2 describe-security-groups --group-ids "$SG_ID"
+    Look for: Compare source group and port
+    Next: If allowed check routes, ACLs and application timing
+- name: gcp-timeout-1
+  alias:
+  - gcp-timeout 1
+  syntax: |-
+    1/3 · shell
+    Verify the frontend address
+    getent ahosts "$HOST"
+    Look for: Compare to forwarding rule IP
+    Next: If different check DNS and split horizon
+- name: gcp-timeout-2
+  alias:
+  - gcp-timeout 2
+  syntax: |-
+    2/3 · shell
+    Check global backend health
+    gcloud compute backend-services get-health "$BACKEND" --global
+    Look for: Look for unhealthy instances
+    Next: Verify health check port and path
+- name: gcp-timeout-3
+  alias:
+  - gcp-timeout 3
+  syntax: |-
+    3/3 · shell
+    Inspect applicable firewall rules
+    gcloud compute firewall-rules list --filter="network:$NETWORK"
+    Look for: Check source ranges and target tags
+    Next: Then inspect routes and backend logs

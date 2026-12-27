@@ -1,0 +1,25 @@
+- name: iam
+  syntax: |-
+    gcloud auth list --filter=status:ACTIVE
+- name: compute
+  syntax: |-
+    gcloud compute instances describe "$VM" --zone "$ZONE"
+- name: vpc
+  syntax: |-
+    gcloud compute routes list --filter="network:$NETWORK"
+- name: logs
+  syntax: |-
+    gcloud logging read 'severity>=ERROR' --freshness=10m --limit=20
+- name: monitoring
+  syntax: |-
+    curl -fsS -H "Authorization: Bearer $(gcloud auth print-access-token)" "https://monitoring.googleapis.com/v3/projects/$PROJECT/metricDescriptors?pageSize=5"
+    # Avoid shell tracing when handling tokens.
+- name: gke
+  syntax: |-
+    gcloud container clusters describe "$CLUSTER" --location "$LOCATION"
+- name: target
+  syntax: |-
+    gcloud compute backend-services get-health "$BACKEND" --global
+- name: firewall
+  syntax: |-
+    gcloud compute firewall-rules list --filter="network:$NETWORK"

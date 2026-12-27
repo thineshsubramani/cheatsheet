@@ -1,0 +1,19 @@
+- name: auth
+  syntax: |-
+    ProtoOAApplicationAuthReq → ProtoOAApplicationAuthRes
+    ProtoOAGetAccountListByAccessTokenReq → select demo account
+    ProtoOAAccountAuthReq → ProtoOAAccountAuthRes
+    # Use account access scope for read-only data. Keep tokens out of logs.
+- name: subscribe
+  syntax: |-
+    ProtoOASymbolsListReq → resolve symbolId for account
+    ProtoOASubscribeSpotsReq { ctidTraderAccountId, symbolId: [id] }
+    # Message field sketch. Wait for spot events after acknowledgement.
+- name: message
+  syntax: |-
+    ProtoOASpotEvent → update bid and ask independently
+    # Fields can be absent. Divide raw spot prices by 100000.
+- name: demo
+  syntax: |-
+    demo.ctraderapi.com:5035
+    # TLS Protobuf demo endpoint. Send ProtoHeartbeatEvent every 10 seconds.

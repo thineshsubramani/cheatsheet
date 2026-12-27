@@ -1,0 +1,16 @@
+- name: data
+  syntax: |-
+    MqlTick tick;
+    if(SymbolInfoTick(_Symbol,tick)) Print(tick.bid," ",tick.ask);
+- name: event
+  syntax: |-
+    void OnTick() {
+      MqlTick t;
+      if(SymbolInfoTick(_Symbol,t)) Print(t.time_msc);
+    }
+    # MQL5 Expert Advisor. Keep handlers short.
+- name: integration
+  syntax: |-
+    MqlTick ticks[];
+    int n = CopyTicks(_Symbol,ticks,COPY_TICKS_INFO,0,100);
+    # Check n before processing ticks oldest first.

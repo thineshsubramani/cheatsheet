@@ -110,3 +110,15 @@ Use `sheet linux index` in a shell or `:Sheet linux index` in Neovim. Follow wit
 | builtin | Bash command resolution, read, descriptor limits, jobs, printf |
 
 Use `linux tools` for extra packages. Examples assume Linux and Bash. Adjust PID, service, host and path. Commands are displayed only. For deeper flag details see [mpstat](https://man7.org/linux/man-pages/man1/mpstat.1.html), [iostat](https://man7.org/linux/man-pages/man1/iostat.1.html), [dmesg](https://man7.org/linux/man-pages/man1/dmesg.1.html) and [curl](https://curl.se/docs/manpage.html).
+
+## Guided troubleshooting
+
+Use `sheet sre latency` or type `sre latency` inside Sheet. Each guide is three ordered reference cards. Use `sre latency 2` to isolate a step. The normal page limit and Ctrl+Left/Right still work. No commands run and no external service is contacted during lookup.
+
+- Guides — latency, telemetry, cpu, memory, network, pending, leak, rust-slow, aws-timeout, gcp-timeout. Use `sre help` for individual keys.
+- Query languages — promql, logql, traceql. Try `promql rate`, `logql json`, `traceql duration`.
+- Services — prometheus, loki, tempo, otel. Try `debug` for each. Also see slo and pprof.
+- Systems — socket, tokio, ebpf, bpftrace, perf. See also `go worker-pool`, `rust trait-bound`, `bash json-read`.
+- Projects — pattern, design, agent, bevy, wgpu, ctrader, mt5, aws, gcp.
+
+Replace sample jobs, labels, histogram buckets, service names and environment variables with local values. Correlate queries using the same service and time window. Go profiling assumes a private localhost pprof listener. Linux tracing needs appropriate permissions and may affect performance. Cloud examples use your selected account and region. Protocol sketches are for demo market data only.

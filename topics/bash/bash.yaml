@@ -744,3 +744,16 @@
   include:
   - file-read
   - file-write
+
+- name: temp-dir
+  alias:
+  - temp dir
+  syntax: |-
+    tmp=$(mktemp -d) || exit 1
+    trap 'rm -rf -- "$tmp"' EXIT
+    # Standalone script. Removes only its temporary directory. Keep tmp unchanged.
+- name: json-read
+  alias:
+  - json read
+  syntax: |-
+    jq -er '.items[] | .name' input.json

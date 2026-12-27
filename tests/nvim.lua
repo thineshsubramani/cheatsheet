@@ -9,6 +9,16 @@ local ok, err = pcall(function()
     for _,c in ipairs(rows) do table.insert(out,c.name) end
     assert(table.concat(out," ")==want,q.." got "..table.concat(out," "))
   end
+  for _,guide in ipairs({"latency","cpu","memory","network","telemetry","pending","leak","rust-slow","aws-timeout","gcp-timeout"}) do
+    check("sre "..guide, guide.."-1 "..guide.."-2 "..guide.."-3")
+    for step=1,3 do check("sre "..guide.." "..step,guide.."-"..step) end
+  end
+  check("promql p99","p99")
+  check("logql json","json")
+  check("traceql duration","duration")
+  check("go http timeout","http-timeout")
+  check("rust trait bound","trait-bound")
+  check("bash json read","json-read")
   check("go for cond struct","for cond struct")
   check("go for cond struct func","for cond struct")
   check("go map get arr sort","map-get arr-sort")

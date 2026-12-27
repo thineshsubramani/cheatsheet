@@ -127,3 +127,80 @@ languages:
   - name: packages
     database: topics/packages/packages.yaml
     alias: [pkg]
+
+  - name: sre
+    database: topics/sre/sre.yaml
+    alias: [guide]
+
+  - name: promql
+    database: topics/promql/promql.yaml
+
+  - name: logql
+    database: topics/logql/logql.yaml
+
+  - name: traceql
+    database: topics/traceql/traceql.yaml
+
+  - name: prometheus
+    database: topics/prometheus/prometheus.yaml
+    alias: [prom]
+
+  - name: loki
+    database: topics/loki/loki.yaml
+
+  - name: tempo
+    database: topics/tempo/tempo.yaml
+
+  - name: otel
+    database: topics/otel/otel.yaml
+    alias: [otelcol]
+
+  - name: slo
+    database: topics/slo/slo.yaml
+
+  - name: pprof
+    database: topics/pprof/pprof.yaml
+
+  - name: socket
+    database: topics/socket/socket.yaml
+    alias: [sockets]
+
+  - name: tokio
+    database: topics/tokio/tokio.yaml
+
+  - name: ebpf
+    database: topics/ebpf/ebpf.yaml
+
+  - name: bpftrace
+    database: topics/bpftrace/bpftrace.yaml
+
+  - name: perf
+    database: topics/perf/perf.yaml
+
+  - name: pattern
+    database: topics/pattern/pattern.yaml
+    alias: [patterns]
+
+  - name: bevy
+    database: topics/bevy/bevy.yaml
+
+  - name: wgpu
+    database: topics/wgpu/wgpu.yaml
+
+  - name: agent
+    database: topics/agent/agent.yaml
+
+  - name: ctrader
+    database: topics/ctrader/ctrader.yaml
+
+  - name: mt5
+    database: topics/mt5/mt5.yaml
+
+  - name: aws
+    database: topics/aws/aws.yaml
+
+  - name: gcp
+    database: topics/gcp/gcp.yaml
+
+  - name: design
+    database: topics/design/design.yaml

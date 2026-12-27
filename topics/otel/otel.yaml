@@ -1,0 +1,31 @@
+- name: receiver
+  syntax: |-
+    receivers:
+      otlp:
+        protocols:
+          grpc:
+            endpoint: 127.0.0.1:4317
+- name: processor
+  syntax: |-
+    processors:
+      batch:
+        timeout: 5s
+- name: exporter
+  syntax: |-
+    exporters:
+      debug:
+        verbosity: basic
+- name: pipeline
+  syntax: |-
+    service:
+      pipelines:
+        traces:
+          receivers: [otlp]
+          processors: [batch]
+          exporters: [debug]
+- name: debug
+  alias:
+  - config
+  syntax: |-
+    otelcol validate --config=config.yaml
+    # Use your installed distribution binary.

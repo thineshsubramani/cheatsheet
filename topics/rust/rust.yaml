@@ -715,3 +715,19 @@
   include:
   - file-read
   - file-write
+
+- name: release
+  syntax: |-
+    cargo build --release
+    # Use matching workload and build features for comparisons.
+- name: mutex
+  syntax: |-
+    use std::sync::{Arc, Mutex};
+    let count = Arc::new(Mutex::new(0));
+    { *count.lock().unwrap() += 1; }
+    # Do not hold a synchronous guard across await.
+- name: trait-bound
+  alias:
+  - trait bound
+  syntax: |-
+    fn show<T: std::fmt::Display>(value: &T) { println!("{value}"); }

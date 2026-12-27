@@ -1,0 +1,25 @@
+- name: ecs
+  syntax: |-
+    use bevy::prelude::*;
+    #[derive(Component)]
+    struct Speed(f32);
+- name: system
+  syntax: |-
+    App::new().add_plugins(DefaultPlugins)
+        .add_systems(Update, movement).run();
+- name: query
+  syntax: |-
+    fn movement(time: Res<Time>, mut q: Query<(&Speed, &mut Transform)>) {
+        for (speed, mut pos) in &mut q {
+            pos.translation.x += speed.0 * time.delta_secs();
+        }
+    }
+- name: sprite
+  syntax: |-
+    commands.spawn(Camera2d);
+    commands.spawn(Sprite::from_color(Color::srgb(0.2,0.7,0.8), Vec2::splat(32.0)));
+- name: resource
+  syntax: |-
+    #[derive(Resource, Default)]
+    struct Score(u32);
+    // In plugin build: app.init_resource::<Score>();

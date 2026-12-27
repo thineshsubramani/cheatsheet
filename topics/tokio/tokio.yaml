@@ -1,0 +1,29 @@
+- name: task
+  alias:
+  - spawn
+  syntax: |-
+    let task = tokio::spawn(async move { 42 });
+    let value = task.await?;
+- name: cancel
+  syntax: |-
+    let token = tokio_util::sync::CancellationToken::new();
+    let child = token.child_token();
+    token.cancel();
+    child.cancelled().await;
+- name: channel
+  syntax: |-
+    let (tx, mut rx) = tokio::sync::mpsc::channel(32);
+    tx.send(42).await?;
+    let value = rx.recv().await;
+- name: io
+  alias:
+  - read
+  syntax: |-
+    use tokio::io::AsyncReadExt;
+    let mut buf = [0u8; 4096];
+    let n = stream.read(&mut buf).await?;
+    # Zero indicates EOF here.
+- name: timeout
+  syntax: |-
+    use std::time::Duration;
+    let result = tokio::time::timeout(Duration::from_secs(2), work()).await?;

@@ -19,3 +19,7 @@ Edit main.yaml and the YAML in topics/. The CLI consumes YAML directly. The inde
 ## Verification
 
 Use Python 3 with PyYAML. Run python3 export.py, python3 export.py --check and nvim --headless -u NONE -i NONE -n -l tests/nvim.lua from the repository root. Commit generated lua/sheet/data files with the YAML. Remove stale generated files when retiring a topic. Check syntax with the appropriate tools where possible. Never execute arbitrary catalog commands as tests. Preserve the configurable page size (three by default), explicit topic selection and toggle behavior. Test new nested operations and old aliases.
+
+## Guides and operations
+
+Keep incident workflows under sre only. Use an ordered group of three leaf cards named issue-1 through issue-3 with aliases like "issue 2". Give each step a tool, purpose, diagnostic command or query, signal and next action. Keep checks observational. Do not change a normal lookup into a workflow. Use debug for service checks, filter and agg for queries where supported, and stable short aliases. Test the group and isolated steps in both clients.

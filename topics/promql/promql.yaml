@@ -1,0 +1,46 @@
+- name: target
+  alias:
+  - up
+  syntax: |-
+    up{job="api"}
+- name: filter
+  syntax: |-
+    http_requests_total{job="api",code=~"5.."}
+- name: rate
+  syntax: |-
+    sum by (job) (rate(http_requests_total[5m]))
+    # Requests/s. Rate each counter before summing.
+- name: increase
+  syntax: |-
+    sum(increase(http_requests_total[1h]))
+    # Estimated requests in one hour.
+- name: agg
+  alias:
+  - sum
+  syntax: |-
+    sum by (job,code) (rate(http_requests_total[5m]))
+- name: join
+  syntax: |-
+    up * on(job,instance) group_left(version) app_build_info
+    # One build series per target, value 1.
+- name: p99
+  alias:
+  - latency
+  syntax: |-
+    histogram_quantile(0.99, sum by (le,job) (rate(http_request_duration_seconds_bucket[5m])))
+    # Classic histogram in seconds.
+- name: absent
+  syntax: |-
+    absent_over_time(up{job="api"}[10m])
+    # Returns 1 when no samples match.
+- name: alert
+  syntax: |-
+    up{job="api"} == 0
+    # Set for: 5m in the alert rule for sustained failure.
+- name: error
+  syntax: |-
+    sum(rate(http_requests_total{code=~"5.."}[5m])) / sum(rate(http_requests_total[5m]))
+    # Fraction, not percent. Check traffic first.
+- name: debug
+  syntax: |-
+    count by (job) (up)

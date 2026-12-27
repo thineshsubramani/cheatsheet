@@ -1,0 +1,26 @@
+- name: map
+  syntax: |-
+    bpftool map show
+- name: probe
+  syntax: |-
+    bpftool prog show
+- name: tracepoint
+  syntax: |-
+    bpftrace -l 'tracepoint:syscalls:sys_enter_*'
+- name: xdp
+  syntax: |-
+    bpftool net show
+    # Inspect network attachments by device.
+- name: ringbuf
+  alias:
+  - ring
+  syntax: |-
+    struct event *e = bpf_ringbuf_reserve(&events, sizeof(*e), 0);
+    if (!e) return 0;
+    __builtin_memset(e, 0, sizeof(*e));
+    e->pid = bpf_get_current_pid_tgid() >> 32;
+    bpf_ringbuf_submit(e, 0);
+    # BPF C with ring buffer map and event struct.
+- name: debug
+  syntax: |-
+    bpftool feature probe kernel
