@@ -226,6 +226,22 @@ local ok, err = pcall(function()
     assert(not pcall(sheet.theme,"missing") and sheet.theme()==names[#names])
     key("<C-g>")
   end
+  -- Use a deliberately unequal split with a real Neovim terminal buffer.
+  vim.cmd("botright 5new")
+  local terminal = vim.api.nvim_get_current_win()
+  vim.api.nvim_open_term(0,{})
+  vim.api.nvim_set_current_win(win)
+  for _,fixed in ipairs({false,true}) do
+    vim.wo[terminal].winfixheight = fixed
+    for _,cmd in ipairs({"SheetRight","SheetToggleSidebar","SheetLeft","SheetToggleFloat","SheetToggleSidebar","SheetToggleSidebar"}) do
+      local height = vim.api.nvim_win_get_height(terminal)
+      vim.cmd(cmd)
+      assert(vim.api.nvim_win_get_height(terminal)==height,cmd.." resized terminal")
+      assert(vim.wo[terminal].winfixheight==fixed,cmd.." changed winfixheight")
+      if cmd=="SheetLeft" then vim.api.nvim_win_set_height(terminal,6) end
+    end
+  end
+  vim.api.nvim_win_close(terminal,true)
   dofile("tests/sidebar.lua")
   print("Standalone lookup, completion and layout tests passed")
 end)

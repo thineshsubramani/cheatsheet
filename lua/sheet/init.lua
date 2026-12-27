@@ -305,6 +305,30 @@ local function style(w, prompt, floating)
   end
 end
 
+-- Sidebar splits trigger 'equalalways'. Protect only live terminal windows
+-- during each layout change, so a manual resize between toggles still wins.
+local function preserve_heights(dock, change)
+  if not dock then return change() end
+  local terminals = {}
+  for _,win in ipairs(api.nvim_tabpage_list_wins(0)) do
+    local buf = api.nvim_win_get_buf(win)
+    if vim.bo[buf].buftype == "terminal" and api.nvim_win_get_config(win).relative == "" then
+      terminals[win] = {buf=buf,height=api.nvim_win_get_height(win),fixed=vim.wo[win].winfixheight}
+      vim.wo[win].winfixheight = true
+    end
+  end
+  local ok,err = pcall(change)
+  for win,t in pairs(terminals) do
+    if api.nvim_win_is_valid(win) then
+      vim.wo[win].winfixheight = t.fixed
+      if api.nvim_win_get_buf(win) == t.buf and api.nvim_win_get_height(win) ~= t.height then
+        pcall(api.nvim_win_set_height,win,t.height)
+      end
+    end
+  end
+  if not ok then error(err,0) end
+end
+
 local function close()
   local s = active
   if not s then return end
@@ -315,13 +339,15 @@ local function close()
   if (here == s.prompt or here == s.results) and api.nvim_win_is_valid(s.origin) then
     api.nvim_set_current_win(s.origin)
   end
-  for _,w in ipairs({s.prompt,s.results}) do
-    if api.nvim_win_is_valid(w) then
-      if not pcall(api.nvim_win_close,w,true) then
-        api.nvim_win_set_buf(w,api.nvim_create_buf(true,false))
+  preserve_heights(s.dock,function()
+    for _,w in ipairs({s.prompt,s.results}) do
+      if api.nvim_win_is_valid(w) then
+        if not pcall(api.nvim_win_close,w,true) then
+          api.nvim_win_set_buf(w,api.nvim_create_buf(true,false))
+        end
       end
     end
-  end
+  end)
 end
 
 local function scratch()
@@ -362,16 +388,19 @@ local function open(query)
   if dock and vim.o.columns < 50 then return vim.notify("Use :SheetFloat on narrow screens") end
   local s = {dock=dock,origin=api.nvim_get_current_win(), selected=1, input=scratch(), output=scratch()}
   if dock then
-    local side = config.side == "left" and "topleft" or "botright"
-    vim.cmd("noautocmd "..side.." vertical "..math.min(config.width,math.floor(vim.o.columns*0.46)).."split")
-    s.results = api.nvim_get_current_win()
-    api.nvim_win_set_buf(s.results,s.output)
-    vim.cmd("noautocmd aboveleft 1split")
-    s.prompt = api.nvim_get_current_win()
-    api.nvim_win_set_buf(s.prompt,s.input)
-    vim.wo[s.prompt].winfixheight = true
-    vim.wo[s.prompt].statusline = " SHEET   Tab complete   Alt-M float"
-    vim.wo[s.results].statusline = " Alt-T theme  Alt-C color  Esc edit"
+    preserve_heights(true,function()
+      local side = config.side == "left" and "topleft" or "botright"
+      vim.cmd("noautocmd "..side.." vertical "..math.min(config.width,math.floor(vim.o.columns*0.46)).."split")
+      s.results = api.nvim_get_current_win()
+      api.nvim_win_set_buf(s.results,s.output)
+      vim.wo[s.results].winfixheight = false
+      vim.cmd("noautocmd aboveleft 1split")
+      s.prompt = api.nvim_get_current_win()
+      api.nvim_win_set_buf(s.prompt,s.input)
+      vim.wo[s.prompt].winfixheight = true
+      vim.wo[s.prompt].statusline = " SHEET   Tab complete   Alt-M float"
+      vim.wo[s.results].statusline = " Alt-T theme  Alt-C color  Esc edit"
+    end)
   else
     local top = math.max(0,math.floor((vim.o.lines-height-6)/2))
     local function float(b,row,h,title,enter)
