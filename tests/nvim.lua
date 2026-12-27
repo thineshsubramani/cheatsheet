@@ -53,6 +53,27 @@ local ok, err = pcall(function()
   vim.api.nvim_buf_set_lines(0,0,-1,false,{"original text"})
   vim.api.nvim_win_set_cursor(0,{1,4})
   local win = vim.api.nvim_get_current_win()
+  local manifest = vim.json.decode(table.concat(vim.fn.readfile("lua/sheet/data/index.json")))
+  local _,directory = sheet.lookup("help")
+  for _,q in ipairs({"","  ","HELP ","list","--help"}) do
+    local cards,note,choices = sheet.lookup(q)
+    assert(note==directory and #cards==0 and #choices==0)
+  end
+  for alias,name in pairs(manifest) do
+    assert(directory:find("\n  "..name,1,true) and directory:find(alias,1,true),name)
+  end
+  local _,go_help = sheet.lookup("go help")
+  assert(go_help:find("struct") and not go_help:find("topics"))
+  for _,cmd in ipairs({"Sheet","SheetRight help"}) do
+    vim.cmd(cmd)
+    local found = false
+    for _,w in ipairs(vim.api.nvim_list_wins()) do
+      local lines = vim.api.nvim_buf_get_lines(vim.api.nvim_win_get_buf(w),0,-1,false)
+      if table.concat(lines,"\n")==directory then found = true end
+    end
+    assert(found,"missing topic list in "..cmd)
+    sheet.toggle()
+  end
   vim.cmd("Sheet go for cond struct")
   assert(#vim.api.nvim_list_wins()==3)
   vim.api.nvim_buf_set_lines(0,0,-1,false,{"rs borrow"})

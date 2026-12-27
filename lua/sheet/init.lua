@@ -81,6 +81,26 @@ local function languages()
   return langs
 end
 
+-- Build once from the manifest. Opening help never loads topic bodies.
+local directory
+local function topic_help(available)
+  if not directory then
+    local lines = {("  %d topics  ·  go help for keys"):format(#available),
+      "  Ctrl-D/B scroll  ·  Ctrl-U clear", ""}
+    for _,row in ipairs(available) do
+      local aliases = {}
+      for _,alias in ipairs(row.alias) do
+        if alias ~= row.name then aliases[#aliases+1] = alias end
+      end
+      table.sort(aliases)
+      local suffix = #aliases > 0 and ("  ·  "..table.concat(aliases,", ")) or ""
+      lines[#lines+1] = "  "..row.name..suffix
+    end
+    directory = table.concat(lines,"\n")
+  end
+  return directory
+end
+
 local function paginate(hits,page,choices,missing)
   local size = config.max_cards
   local pages = math.max(1,math.ceil(#hits/size))
@@ -130,6 +150,9 @@ end
 function M.lookup(query, selection, page)
   local available = languages()
   local lang, rest = query:lower():match("^%s*(%S+)%s*(.*)$")
+  if not lang or (rest == "" and (lang == "help" or lang == "list" or lang == "--help")) then
+    return {},topic_help(available),{}
+  end
   local name = manifest[lang]
   local choices = {}
   local function suggest(rows, q, prefix)
@@ -140,8 +163,8 @@ function M.lookup(query, selection, page)
   end
   if lang == "compare" or lang == "cmp" then return compare(rest,page,suggest,choices) end
   if not name then
-    suggest(available,lang or "","")
-    return {}, lang and "Choose a topic" or "Try go for cond struct  ·  cmp go rust struct  ·  bash loop",choices
+    suggest(available,lang,"")
+    return {}, "Choose a topic",choices
   end
   local t, hits, seen, missing = topic(name), {}, {}, {}
   local function add(c)
@@ -366,7 +389,13 @@ local function open(query)
     for i,item in ipairs(choices) do
       lines[#lines+1] = (i == s.selected and "  › " or "    ")..item.label
     end
-    if note ~= "" then lines[#lines+1] = note end
+    if note ~= "" then
+      if note:find("\n",1,true) then
+        vim.list_extend(lines,vim.split(note,"\n",{plain=true}))
+      else
+        lines[#lines+1] = note
+      end
+    end
     local linux = manifest and manifest[q:lower():match("^%s*(%S+)")] == "linux"
     for i,c in ipairs(cards) do
       if #lines > 0 then lines[#lines+1] = "" end

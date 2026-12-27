@@ -75,7 +75,7 @@ For native packages, clone into ~/.local/share/nvim/site/pack/local/start/cheats
 | Ctrl-U | Clear query |
 | Ctrl-D/B | Scroll results |
 
-Try `:Sheet go for cond struct`, `:Sheet rust borr`, `:Sheet bash loop`, or type `go map ` and select a verb. Use `go help` to list keys. Search ranks exact keys, prefixes, substrings and ordered character matches. Results are paged, with three distinct cards per page by default. Separate requests with commas to avoid matching a two-word operation. The CLI and plugin update independently.
+Open Sheet with an empty search or type `help` for all topics and aliases. Scroll with Ctrl+D/B. Ctrl+U clears the search. Try `:Sheet go for cond struct`, `:Sheet rust borr`, `:Sheet bash loop`, or type `go map ` and select a verb. Use `go help` to list keys. Search ranks exact keys, prefixes, substrings and ordered character matches. Results are paged, with three distinct cards per page by default. Separate requests with commas to avoid matching a two-word operation. The CLI and plugin update independently.
 
 Set layout to "sidebar" for a dock on startup. Width is capped at 46% of the editor. Floating windows use Neovim winblend (0 opaque, 100 fully blended). A real split cannot blend with editor text. Use cards = false for a transparent split. See [AGENTS.md](AGENTS.md) for authoring rules.
 
