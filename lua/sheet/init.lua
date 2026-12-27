@@ -388,9 +388,10 @@ local function open(query)
   if dock and vim.o.columns < 50 then return vim.notify("Use :SheetFloat on narrow screens") end
   local s = {dock=dock,origin=api.nvim_get_current_win(), selected=1, input=scratch(), output=scratch()}
   if dock then
+    local target = math.min(config.width,math.floor(vim.o.columns*0.46))
     preserve_heights(true,function()
       local side = config.side == "left" and "topleft" or "botright"
-      vim.cmd("noautocmd "..side.." vertical "..math.min(config.width,math.floor(vim.o.columns*0.46)).."split")
+      vim.cmd("noautocmd "..side.." vertical "..target.."split")
       s.results = api.nvim_get_current_win()
       api.nvim_win_set_buf(s.results,s.output)
       vim.wo[s.results].winfixheight = false
@@ -401,6 +402,11 @@ local function open(query)
       vim.wo[s.prompt].statusline = " SHEET   Tab complete   Alt-M float"
       vim.wo[s.results].statusline = " Alt-T theme  Alt-C color  Esc edit"
     end)
+    -- Splitting the prompt or restoring other windows can redistribute the columns.
+    -- Resize the shared column after both splits exist, before locking their width.
+    if api.nvim_win_get_width(s.prompt) ~= target then
+      api.nvim_win_set_width(s.prompt,target)
+    end
   else
     local top = math.max(0,math.floor((vim.o.lines-height-6)/2))
     local function float(b,row,h,title,enter)

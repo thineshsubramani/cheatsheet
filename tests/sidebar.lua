@@ -1,6 +1,23 @@
 -- Run via tests/nvim.lua. Measure editor-side updates, excluding open and sync.
 local sheet = require("sheet")
 local api = vim.api
+for _,width in ipairs({35,29}) do
+  sheet.setup({width=width})
+  for _,cmd in ipairs({"SheetLeft","SheetRight","SheetFloat","SheetRight","SheetLeft"}) do
+    vim.cmd(cmd)
+    if cmd ~= "SheetFloat" then
+      local count = 0
+      for _,win in ipairs(api.nvim_tabpage_list_wins(0)) do
+        if vim.bo[api.nvim_win_get_buf(win)].filetype == "sheet" then
+          assert(api.nvim_win_get_width(win) == width,cmd.." lost configured width")
+          count = count+1
+        end
+      end
+      assert(count == 2)
+    end
+  end
+  sheet.toggle()
+end
 local queries = {"go f","go for","go for co","go for cond","go for cond struct","go map get"}
 local samples = { plain = {}, cards = {} }
 for round = 1,4 do
