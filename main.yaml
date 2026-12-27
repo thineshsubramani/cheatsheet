@@ -125,6 +125,7 @@ languages:
     alias: [dk]
 
   - name: packages
+    parent: linux
     database: topics/packages/packages.yaml
     alias: [pkg]
 
@@ -172,14 +173,16 @@ languages:
     database: topics/ebpf/ebpf.yaml
 
   - name: bpftrace
+    parent: linux
     database: topics/bpftrace/bpftrace.yaml
 
   - name: perf
+    parent: linux
     database: topics/perf/perf.yaml
 
   - name: pattern
     database: topics/pattern/pattern.yaml
-    alias: [patterns]
+    alias: [patterns, design-pattern, dp]
 
   - name: bevy
     database: topics/bevy/bevy.yaml
@@ -203,6 +206,7 @@ languages:
     database: topics/gcp/gcp.yaml
 
   - name: design
+    alias: [system-design, sd]
     database: topics/design/design.yaml
 
   - name: postgres
@@ -212,3 +216,11 @@ languages:
   - name: mongodb
     database: topics/mongodb/mongodb.yaml
     alias: [mongo, mongosh, nosql]
+
+  - name: alloy
+    database: topics/alloy/alloy.yaml
+    alias: [grafana-alloy]
+
+  - name: jinja2
+    database: topics/jinja2/jinja2.yaml
+    alias: [jinja, j2]

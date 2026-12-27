@@ -141,3 +141,15 @@ Use `sheet TOPIC help` for individual examples. Use `l1` through `l6` to practic
 For telemetry, replace labels and metrics with local names. Use a counter for request rates and a classic histogram in seconds for PromQL percentiles. LogQL assumes one access log per request with numeric duration_ms. Check units before comparing. Try grouping failures by service, then compare the same window yesterday. In SQL and mongosh use a lab requests table or collection with fields shown by `start`. MongoDB percentile examples need 7+. Writes and DDL are labeled.
 
 Reference manuals · [PromQL](https://prometheus.io/docs/prometheus/latest/querying/functions/) · [LogQL](https://grafana.com/docs/loki/latest/query/metric_queries/) · [PostgreSQL](https://www.postgresql.org/docs/current/functions-aggregate.html) · [MongoDB](https://www.mongodb.com/docs/manual/aggregation/)
+
+## Architecture, Linux and configuration
+
+- `sheet design cache` explains the decision, a workload and a failure mode. Try `design traffic`, `design data` or `design reliability` for related decisions.
+- `sheet pattern strategy` includes a Go example, when to use it and a tradeoff. Try `pattern creational`, `pattern structural` and `pattern behavioral`. Code fragments assume the imports and dependencies named in the example.
+- `sheet linux perf stat`, `sheet linux bpftrace net` and `sheet linux packages apt` keep tool names inside Linux help. Direct shortcuts still work. Update both the binary and catalog for nested CLI lookups.
+- `sheet alloy logs`, `alloy metrics` and `alloy traces` each return three connected blocks for a local lab. Check paths, ports, permissions and endpoints first. Use `sheet -raw alloy logs` for plain configuration. Individual processing stages belong inside loki.process.
+- `sheet j2 loop`, `j2 filters` and `j2 namespace` cover Jinja templates. `j2 inventory` uses Ansible variables. `j2 ansible` is a playbook task.
+
+Use l1 through l6 in each new topic. In the Neovim prompt omit the sheet prefix.
+
+[Alloy component reference](https://grafana.com/docs/alloy/latest/reference/components/) · [Jinja template reference](https://jinja.palletsprojects.com/en/stable/templates/)

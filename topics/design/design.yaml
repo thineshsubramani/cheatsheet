@@ -1,16 +1,333 @@
+- name: capacity
+  alias:
+  - sizing
+  syntax: |-
+    Size for the busiest interval and the loss of a replica.
+
+    Example
+    At 6,000 requests/s and 500 per pod at your latency target, 12 pods just cover peak. With one down you need at least 13.
+
+    Watch for
+    Benchmark with real payloads. Include burst headroom and check the database connection limit before scaling pods.
+- name: concurrency
+  alias:
+  - inflight
+  syntax: |-
+    Little’s Law links average work in flight to throughput and time in a stable system.
+
+    Example
+    At 2,000 requests/s and 80 ms mean response time, expect 160 concurrent requests. Double the latency and the same throughput now holds 320.
+
+    Watch for
+    Use means over the same interval. Size limits with a load test because variance and queues change the tail.
+- name: latency
+  alias:
+  - p99
+  syntax: |-
+    Set a deadline at the edge and spend it across the critical path.
+
+    Example
+    For a 300 ms request, reserve 40 ms for transport, 60 ms for application work and at most 200 ms for the database. Propagate the remaining deadline.
+
+    Watch for
+    Parallel calls wait on the slowest required branch. Measure end-to-end p99 from requests. Adding individual p99s gives no reliable end-to-end percentile.
+- name: load-balancer
+  alias:
+  - lb
+  - load balancer
+  syntax: |-
+    Spread traffic across healthy backends. Round robin works when requests cost about the same.
+
+    Example
+    A long-lived quote stream can occupy a worker for hours. Least connections helps when active connections approximate actual work.
+
+    Watch for
+    HTTP/2 multiplexing breaks that assumption. Compare active requests, CPU and queue time per backend before switching algorithms.
 - name: cache
+  alias:
+  - caching
   syntax: |-
-    Cache-aside: read cache → miss → fetch DB → populate with TTL + jitter.
-    Invalidate after successful writes. Bound stale reads.
+    Cache-aside cuts repeated reads. On a miss, read the source and populate the cache with a bounded TTL.
+
+    Example
+    For symbol metadata, invalidate the key after the database commits. Add TTL jitter so thousands of keys do not expire together.
+
+    Watch for
+    A racing read can refill an older value. Use version checks for sensitive data and monitor stale age alongside hit rate.
+- name: stampede
+  alias:
+  - singleflight
+  syntax: |-
+    Collapse concurrent misses for a hot key into one backend fetch.
+
+    Example
+    If 500 requests miss the same quote, let one fetch it and share the result. A process-local guard still permits one fetch per replica.
+
+    Watch for
+    Bound the wait and expire failed loads. Serve stale quotes only if your freshness contract allows it. Track backend reads per miss.
 - name: queue
+  alias:
+  - messaging
   syntax: |-
-    Ack after durable processing. Deduplicate by event ID.
-    Watch oldest message age and retry volume.
+    A queue absorbs short bursts and separates producer latency from worker time.
+
+    Example
+    At 1,200 incoming jobs/s and 1,000 completions/s for 60 seconds, backlog grows by 12,000. At 800/s afterward it takes 60 seconds to drain.
+
+    Watch for
+    Acknowledge after durable effects. Redelivery is possible. Track oldest age and retry volume, not just depth.
+- name: backpressure
+  syntax: |-
+    Limit admitted work when consumers cannot keep up.
+
+    Example
+    Give each worker a bounded queue. If it fills, slow producers or reject excess requests before allocating more memory.
+
+    Watch for
+    A larger queue buys time at the cost of latency. Check queue delay against the remaining request deadline and shed expired work.
+- name: idempotency
+  alias:
+  - dedup
+  syntax: |-
+    Keep retries from applying the same logical operation twice.
+
+    Example
+    Store tenant, request key, payload hash and result with the business change in one transaction. A unique key arbitrates concurrent attempts.
+
+    Watch for
+    Reject the same key with a different payload. Retain results beyond the retry window. External effects need their own deduplication.
+- name: retry
+  alias:
+  - retries
+  syntax: |-
+    Retry transient failures only when reissuing the request is safe.
+
+    Example
+    Use capped exponential backoff with jitter. Stop when another attempt would exceed the caller deadline.
+
+    Watch for
+    Three layers each making three attempts can create 27 downstream calls. Assign one owner and monitor attempts per original request.
+- name: circuit-breaker
+  alias:
+  - breaker
+  - circuit breaker
+  syntax: |-
+    Stop calling an unhealthy dependency long enough for it to recover.
+
+    Example
+    After sustained failures, open the circuit. After a cooldown allow a few half-open probes. Close on recovery or reopen on failure.
+
+    Watch for
+    Require enough samples before tripping. Separate invalid client requests from dependency failures. Monitor rejected calls as well as failed probes.
+- name: bulkhead
+  alias:
+  - isolation
+  syntax: |-
+    Give independent workloads separate capacity so one cannot exhaust the others.
+
+    Example
+    Reserve a small connection pool for interactive API reads. Bound report workers separately so a slow export does not block logins.
+
+    Watch for
+    Pools can strand spare capacity. Check total database connections across replicas and compare wait time by workload.
 - name: consistency
   syntax: |-
-    Read your writes: return a version on write.
-    If replica version is behind, wait briefly or read primary.
+    Choose which reads must observe recent writes and which can tolerate lag.
+
+    Example
+    After a profile update, return its version. Route a follow-up read to a replica that reached that version or fall back to the primary.
+
+    Watch for
+    Read-your-writes protects that session. Concurrent clients can still see different versions. Use a conditional write for contested state.
 - name: partition
+  alias:
+  - shard
+  - sharding
   syntax: |-
-    hash(tenant_id) % shards
-    # Check hot tenants. Modulo remaps most keys when shard count changes.
+    Choose a key that spreads both storage and request volume while keeping common reads local.
+
+    Example
+    Shard by tenant to keep account queries together. Split a very large tenant into time buckets if its writes saturate one shard.
+
+    Watch for
+    More buckets increase read fan-out. Track the busiest shard separately. Simple hash modulo remaps many keys when the shard count changes.
+- name: replication
+  alias:
+  - replica
+  syntax: |-
+    Copies improve read capacity and recovery, but their freshness depends on when writes are acknowledged.
+
+    Example
+    An asynchronous replica can serve dashboards cheaply. A failover before replication catches up can lose acknowledged writes.
+
+    Watch for
+    Synchronous confirmation adds network delay. Measure lag in time and bytes, then test promotion under write load.
+- name: quorum
+  syntax: |-
+    Require overlapping replica sets to reduce the chance of a stale read.
+
+    Example
+    With three fixed replicas, acknowledging two writes and reading two copies guarantees an intersection. Compare versions to select a result.
+
+    Watch for
+    Overlap alone does not guarantee linearizability. Concurrent writes, stale membership and conflict resolution still matter.
+- name: index
+  syntax: |-
+    Build an index around one expensive access path.
+
+    Example
+    For WHERE tenant_id = ? ORDER BY ts DESC LIMIT 20, try a B-tree on (tenant_id, ts DESC). It can locate a tenant and stop after 20 rows.
+
+    Watch for
+    Extra indexes cost writes and storage. Compare rows scanned, sort work and buffer reads before and after.
+- name: outbox
+  syntax: |-
+    Avoid losing an event between a database commit and a broker publish.
+
+    Example
+    Insert the order and an outbox row in one transaction. A relay publishes the event and marks it sent afterward.
+
+    Watch for
+    A crash after publishing can repeat the event. Consumers deduplicate by event ID. Alert on oldest unsent row.
+- name: saga
+  syntax: |-
+    Coordinate local transactions when several services own separate data.
+
+    Example
+    Reserve stock, authorize payment, then confirm. If payment fails, release the reservation. Persist each transition for restart.
+
+    Watch for
+    Compensation can fail too. Make each action repeatable and expose stuck workflows for reconciliation.
+- name: stream
+  alias:
+  - streaming
+  syntax: |-
+    Use a replayable log when consumers need different offsets and independent recovery.
+
+    Example
+    Partition quote events by symbol to preserve order within a partition. Store a sequence number so consumers can detect gaps.
+
+    Watch for
+    A hot symbol can dominate one partition. Watch lag by partition and verify how replay interacts with side effects.
+- name: fanout
+  syntax: |-
+    Choose whether to distribute updates at write time or assemble them at read time.
+
+    Example
+    For a small watchlist, fetch the latest quotes on demand. For active dashboards, push updates only to subscribed clients.
+
+    Watch for
+    One popular symbol can multiply outbound work. Coalesce intermediate ticks only when consumers need the latest value rather than every event.
+- name: rate-limit
+  alias:
+  - throttle
+  - rate limit
+  syntax: |-
+    Bound request rate per caller while allowing short bursts.
+
+    Example
+    A token bucket holds 200 tokens and refills 50/s. After idle time it admits a burst of 200, then sustains 50/s.
+
+    Watch for
+    Local limits multiply with replicas. Coordinate quotas when the contract is global and monitor rejects by tenant.
+- name: observability
+  alias:
+  - telemetry
+  syntax: |-
+    Use metrics to find the affected population, traces to locate time, and logs to explain an individual failure.
+
+    Example
+    When p99 rises, compare routes, open a slow trace, then search its trace ID in logs. Match the same time range and environment.
+
+    Watch for
+    Keep IDs out of metric labels. Sampling may hide rare failures. Track dropped telemetry and ingestion lag.
+- name: recovery
+  alias:
+  - dr
+  syntax: |-
+    Define acceptable data loss (RPO) and time to restore service (RTO) before selecting a backup plan.
+
+    Example
+    For a five-minute RPO and 30-minute RTO, replay archived logs into a fresh instance and time validation plus traffic cutover.
+
+    Watch for
+    A successful backup job proves little about restore speed. Run drills and verify the newest recovered transaction.
+- name: rollout
+  alias:
+  - canary
+  syntax: |-
+    Expose a small share of real traffic to a new version before increasing its share.
+
+    Example
+    Compare error rate and tail latency between old and new pods on the same routes. Pause when the new version regresses.
+
+    Watch for
+    Low volume hides rare failures. Keep schema changes compatible with both versions so rollback remains possible.
+- name: regional
+  alias:
+  - multi-region
+  syntax: |-
+    Plan how traffic and writes move when one region becomes unavailable.
+
+    Example
+    On AWS or GCP, keep a warm secondary, measure replication lag, fence the old writer and then promote before redirecting writes.
+
+    Watch for
+    DNS caches delay cutover. A reachable frontend can still have a broken database. Probe a complete user operation.
+- name: l1
+  alias:
+  - basics
+  include:
+  - capacity
+  - concurrency
+  - latency
+- name: l2
+  alias:
+  - traffic
+  include:
+  - load-balancer
+  - rate-limit
+  - backpressure
+- name: l3
+  alias:
+  - data
+  include:
+  - index
+  - partition
+  - replication
+- name: l4
+  alias:
+  - reliability
+  include:
+  - retry
+  - circuit-breaker
+  - bulkhead
+- name: l5
+  alias:
+  - events
+  include:
+  - queue
+  - idempotency
+  - outbox
+- name: l6
+  alias:
+  - operations
+  include:
+  - observability
+  - rollout
+  - recovery
+- name: reads
+  include:
+  - cache
+  - stampede
+  - consistency
+- name: distributed
+  include:
+  - quorum
+  - saga
+  - regional
+- name: realtime
+  include:
+  - stream
+  - fanout
+  - latency

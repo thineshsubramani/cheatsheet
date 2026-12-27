@@ -1,0 +1,386 @@
+- name: source
+  alias:
+  - file
+  - loki.source.file
+  syntax: |-
+    // Read new lines from a local file.
+    // The Alloy user needs read access.
+    loki.source.file "api" {
+      targets = [
+        {__path__ = "/var/log/api.log", job = "api"},
+      ]
+      forward_to = [loki.process.api.receiver]
+    }
+- name: process
+  alias:
+  - loki.process
+  syntax: |-
+    // Example line
+    // {"level":"warn","message":"slow"}
+    loki.process "api" {
+      stage.json {
+        expressions = {level = "level"}
+      }
+      stage.labels {
+        values = {level = "level"}
+      }
+      forward_to = [loki.write.local.receiver]
+    }
+- name: write
+  alias:
+  - loki.write
+  syntax: |-
+    // Local single-tenant Loki.
+    loki.write "local" {
+      endpoint {
+        url = "http://127.0.0.1:3100/loki/api/v1/push"
+      }
+    }
+- name: match-files
+  alias:
+  - glob
+  - local.file_match
+  - match files
+  syntax: |-
+    // Feed local.file_match.api.targets
+    // to loki.source.file targets.
+    local.file_match "api" {
+      path_targets = [
+        {__path__ = "/var/log/api/*.log", job = "api"},
+      ]
+      sync_period = "10s"
+    }
+- name: journal
+  alias:
+  - loki.source.journal
+  syntax: |-
+    // Needs journal access on Linux.
+    loki.source.journal "api" {
+      matches = "_SYSTEMD_UNIT=api.service"
+      labels = {job = "api"}
+      forward_to = [loki.process.api.receiver]
+    }
+- name: json
+  alias:
+  - stage.json
+  syntax: |-
+    // Inside loki.process. Fields enter
+    // the extracted map, not labels.
+    stage.json {
+      expressions = {
+        level = "level",
+        msg   = "message",
+        ts    = "timestamp",
+      }
+    }
+- name: regex
+  alias:
+  - stage.regex
+  syntax: |-
+    // Inside loki.process. Named groups
+    // extract fields from "WARN slow".
+    stage.regex {
+      expression = "^(?P<level>[A-Z]+) (?P<msg>.*)$"
+    }
+- name: logfmt
+  alias:
+  - stage.logfmt
+  syntax: |-
+    // Inside loki.process for
+    // level=warn msg=slow
+    stage.logfmt {
+      mapping = {level = "level", msg = "msg"}
+    }
+- name: labels
+  alias:
+  - label
+  - stage.labels
+  syntax: |-
+    // After parsing in loki.process.
+    // Keep IDs out of indexed labels.
+    stage.labels {
+      values = {level = "level"}
+    }
+- name: timestamp
+  alias:
+  - time
+  - stage.timestamp
+  syntax: |-
+    // After extracting ts. Parse event
+    // time rather than ingestion time.
+    stage.timestamp {
+      source = "ts"
+      format = "RFC3339Nano"
+      action_on_failure = "skip"
+    }
+- name: output
+  alias:
+  - stage.output
+  syntax: |-
+    // After extracting msg. Replaces
+    // the stored line with that field.
+    stage.output {
+      source = "msg"
+    }
+- name: drop
+  alias:
+  - stage.drop
+  syntax: |-
+    // Inside loki.process. Discards
+    // matching lines before shipping.
+    stage.drop {
+      expression = "GET /healthz "
+      drop_counter_reason = "health_checks"
+    }
+- name: match
+  alias:
+  - stage.match
+  syntax: |-
+    // After stage.labels. Drop only
+    // debug logs for this job.
+    stage.match {
+      selector = "{job=\"api\",level=\"debug\"}"
+      action = "drop"
+      drop_counter_reason = "debug_logs"
+    }
+- name: multiline
+  alias:
+  - stage.multiline
+  syntax: |-
+    // Before parsing. Group stack
+    // traces under ISO date headers.
+    stage.multiline {
+      firstline = "^[0-9]{4}-[0-9]{2}-[0-9]{2}T"
+      max_wait_time = "3s"
+      max_lines = 128
+    }
+- name: redact
+  alias:
+  - stage.replace
+  syntax: |-
+    // Example for a simple token field.
+    // Redact before extracting labels.
+    // Test against real formats first.
+    stage.replace {
+      expression = "token=([^ &]+)"
+      replace = "[redacted]"
+    }
+- name: metadata
+  alias:
+  - stage.structured_metadata
+  syntax: |-
+    // After extracting trace_id.
+    // Requires Loki structured metadata
+    // support and suitable schema.
+    stage.structured_metadata {
+      values = {trace_id = "trace_id"}
+    }
+- name: scrape
+  alias:
+  - prometheus.scrape
+  syntax: |-
+    prometheus.scrape "api" {
+      targets = [
+        {__address__ = "127.0.0.1:8080", job = "api"},
+      ]
+      metrics_path = "/metrics"
+      scrape_interval = "15s"
+      forward_to = [prometheus.relabel.api.receiver]
+    }
+- name: relabel
+  alias:
+  - prometheus.relabel
+  syntax: |-
+    // Keep only selected metric names.
+    // Include up to retain scrape health.
+    prometheus.relabel "api" {
+      forward_to = [prometheus.remote_write.local.receiver]
+      rule {
+        source_labels = ["__name__"]
+        regex = "up|http_requests_total|http_request_duration_seconds_.*"
+        action = "keep"
+      }
+    }
+- name: remote-write
+  alias:
+  - remote_write
+  - prometheus.remote_write
+  - remote write
+  syntax: |-
+    // Prometheus needs the
+    // --web.enable-remote-write-receiver
+    // flag for this local endpoint.
+    prometheus.remote_write "local" {
+      endpoint {
+        url = "http://127.0.0.1:9090/api/v1/write"
+      }
+    }
+- name: auth
+  alias:
+  - basic-auth
+  syntax: |-
+    // Inside an endpoint block.
+    // Use TLS and supply env vars to
+    // the running Alloy process.
+    basic_auth {
+      username = sys.env("REMOTE_USER")
+      password = sys.env("REMOTE_TOKEN")
+    }
+- name: env
+  alias:
+  - sys.env
+  syntax: |-
+    // Inside a remote_write endpoint.
+    url = sys.env("REMOTE_WRITE_URL")
+    // Missing variables yield empty
+    // strings. Check service environment.
+- name: receiver
+  alias:
+  - otlp
+  syntax: |-
+    otelcol.receiver.otlp "api" {
+      grpc {
+        endpoint = "127.0.0.1:4317"
+      }
+      http {
+        endpoint = "127.0.0.1:4318"
+      }
+      output {
+        traces = [otelcol.processor.batch.api.input]
+      }
+    }
+- name: batch
+  syntax: |-
+    otelcol.processor.batch "api" {
+      timeout = "5s"
+      send_batch_size = 512
+      output {
+        traces = [otelcol.exporter.otlp.tempo.input]
+      }
+    }
+- name: exporter
+  alias:
+  - tempo
+  syntax: |-
+    // Lab only. Map the local Tempo
+    // OTLP gRPC port to 14317 so it
+    // does not collide with Alloy.
+    otelcol.exporter.otlp "tempo" {
+      client {
+        endpoint = "127.0.0.1:14317"
+        tls {
+          insecure = true
+        }
+      }
+    }
+- name: validate
+  alias:
+  - check
+  syntax: |-
+    alloy validate ./config.alloy
+    # Validates the component graph.
+    # Check endpoint reachability separately.
+- name: fmt
+  alias:
+  - format
+  syntax: |-
+    alloy fmt ./config.alloy
+    # Prints formatted config to stdout.
+- name: run
+  alias:
+  - start
+  syntax: |-
+    alloy run --storage.path=./alloy-data ./config.alloy
+    # Starts a foreground process.
+    # Keep storage for file positions.
+- name: debug
+  alias:
+  - status
+  syntax: |-
+    curl -fsS http://127.0.0.1:12345/-/ready
+    # Open http://127.0.0.1:12345/
+    # Inspect component health and edges.
+- name: errors
+  syntax: |-
+    journalctl -u alloy -n 80 --no-pager
+    # Systemd installs. Look for file
+    # permission errors or HTTP 401/429.
+- name: verify
+  syntax: |-
+    # LogQL in Grafana Explore
+    {job="api"} | json | __error__=""
+    # Check the time picker, new lines
+    # and file permissions if empty.
+- name: logs
+  alias:
+  - pipeline
+  - loki
+  include:
+  - source
+  - process
+  - write
+- name: metrics
+  alias:
+  - prometheus
+  include:
+  - scrape
+  - relabel
+  - remote-write
+- name: traces
+  alias:
+  - trace
+  include:
+  - receiver
+  - batch
+  - exporter
+- name: parse
+  include:
+  - json
+  - regex
+  - logfmt
+- name: stages
+  include:
+  - json
+  - labels
+  - timestamp
+  - output
+- name: filter
+  include:
+  - match
+  - drop
+  - redact
+- name: troubleshoot
+  include:
+  - debug
+  - errors
+  - verify
+- name: l1
+  include:
+  - fmt
+  - validate
+  - run
+- name: l2
+  include:
+  - source
+  - process
+  - write
+- name: l3
+  include:
+  - json
+  - labels
+  - timestamp
+- name: l4
+  include:
+  - scrape
+  - relabel
+  - remote-write
+- name: l5
+  include:
+  - receiver
+  - batch
+  - exporter
+- name: l6
+  include:
+  - debug
+  - errors
+  - verify

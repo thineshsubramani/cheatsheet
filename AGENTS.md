@@ -29,3 +29,5 @@ Keep incident workflows under sre only. Use an ordered group of three leaf cards
 Reserve compare and cmp. Coding topics must support interface (iface), method and enum after preserving the ordered core. Use native equivalents and explicitly state limitations. Use equivalent examples across languages. Comparison reads the same cards by shared keys, including two-word aliases. Never store duplicate comparison snippets.
 
 Query topics use six ordered three-card lessons. Keep PostgreSQL and MongoDB keys paired, including aliases. Use the same requests example. Prefix writes with an explicit warning and keep lesson groups read-only. For PromQL and LogQL distinguish counters, gauges, lines and extracted samples. State units and assumptions.
+
+Design cards include a decision, concrete example and failure mode. Pattern cards also show code. For tool topics with a parent, provide a landing card in that parent and test both direct and qualified lookups. Regenerate parents.json with export.py.

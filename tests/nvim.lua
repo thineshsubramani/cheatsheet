@@ -59,9 +59,28 @@ local ok, err = pcall(function()
     local cards,note,choices = sheet.lookup(q)
     assert(note==directory and #cards==0 and #choices==0)
   end
+  local parents = vim.json.decode(table.concat(vim.fn.readfile("lua/sheet/data/parents.json")))
   for alias,name in pairs(manifest) do
-    assert(directory:find("\n  "..name,1,true) and directory:find(alias,1,true),name)
+    if parents[name] then
+      assert(not directory:find("\n  "..name,1,true))
+    else
+      assert(directory:find("\n  "..name,1,true) and directory:find(alias,1,true),name)
+    end
   end
+  check("linux perf","performance")
+  check("linux perf stat","stat")
+  check("perf stat","stat")
+  check("linux bpftrace net","net")
+  check("linux packages apt","apt")
+  check("pkg apt","apt")
+  check("j2 loop","for while loop-index")
+  check("jinja map get","map-get")
+  check("alloy pipeline","source process write")
+  check("alloy traces","receiver batch exporter")
+  check("sd reliability","retry circuit-breaker bulkhead")
+  check("patterns structural","adapter decorator proxy")
+  local _,tools = sheet.lookup("linux perf help")
+  assert(tools:find("flame"))
   local _,go_help = sheet.lookup("go help")
   assert(go_help:find("struct") and not go_help:find("topics"))
   for _,cmd in ipairs({"Sheet","SheetRight help"}) do

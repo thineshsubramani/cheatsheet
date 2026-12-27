@@ -26,3 +26,4 @@ for lang in languages:
     emit(name, [{k: v for k, v in card.items() if k in ("name", "alias", "syntax", "include")}
                 for card in load(lang["database"])])
 emit("index", manifest)
+emit("parents", {lang["name"]: lang["parent"] for lang in languages if "parent" in lang})

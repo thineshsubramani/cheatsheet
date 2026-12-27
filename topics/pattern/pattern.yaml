@@ -1,27 +1,375 @@
 - name: factory
   syntax: |-
+    Centralize construction when callers should depend on a contract and defaults may change.
+
+    Example
+    A quote service takes a Store. Production and tests can construct different implementations without changing the consumer.
+
+    Go
     type Store interface { Get(string) string }
-    func NewStore() Store { return &MemoryStore{} }
-    # MemoryStore must implement Store.
-- name: strategy
-  syntax: |-
-    type Score func(int) int
-    func Rank(n int, score Score) int { return score(n) }
-- name: observer
-  syntax: |-
-    type Listener func(string)
-    func Emit(ls []Listener, event string) {
-      for _, f := range ls { f(event) }
-    }
-    # Synchronous O(n). Slow handlers block delivery.
-- name: adapter
-  syntax: |-
-    type WriterFunc func([]byte) (int, error)
-    func (f WriterFunc) Write(p []byte) (int, error) { return f(p) }
-    # Adapt a function to io.Writer.
+    type Memory map[string]string
+    func (m Memory) Get(k string) string { return m[k] }
+    func NewStore() Store { return Memory{} }
+
+    Watch for
+    This simple factory hides the concrete choice. Prefer a plain constructor when no alternative exists. The map here is single-threaded.
 - name: builder
   syntax: |-
-    var b strings.Builder
-    b.WriteString("api")
-    b.WriteByte('/')
-    path := b.String()
+    Accumulate options step by step and validate the final combination in one place.
+
+    Example
+    Build a client with optional retries. Reject invalid configurations before sending the first request.
+
+    Go
+    type Client struct{ Retries int }
+    type Builder struct{ n int }
+    func (b Builder) Retries(n int) Builder { b.n=n; return b }
+    func (b Builder) Build() (Client, bool) {
+        return Client{b.n}, b.n >= 0
+    }
+
+    Watch for
+    A value receiver returns a new builder. Capture that return value. For two obvious parameters a constructor is simpler.
+- name: prototype
+  alias:
+  - clone
+  syntax: |-
+    Copy a configured value when rebuilding it is expensive or awkward.
+
+    Example
+    Start with default HTTP headers and give each request a private copy.
+
+    Go
+    base := http.Header{"Accept": {"application/json"}}
+    h := base.Clone()
+    h.Set("X-Request-ID", id)
+
+    Watch for
+    An assignment shares the underlying map. Clone nested mutable state deliberately. Copy cost grows with the data.
+- name: singleton
+  alias:
+  - once
+  syntax: |-
+    Initialize a shared resource at most once when its lifetime genuinely matches the process.
+
+    Example
+    Load a read-only lookup table once even when multiple goroutines request it concurrently.
+
+    Go
+    var once sync.Once
+    var table map[string]int
+    func initTable() {
+        once.Do(func(){ table = loadTable() })
+    }
+
+    Watch for
+    Once protects initialization only. It does not protect later map writes and it will not retry a failed initialization automatically.
+- name: strategy
+  syntax: |-
+    Swap the algorithm while keeping the calling workflow fixed.
+
+    Example
+    A router can use different scoring rules for batch and interactive traffic.
+
+    Go
+    type Score func(load, latency int) int
+    func Choose(a, b int, score Score) bool {
+        return score(a, 30) < score(b, 20)
+    }
+    // true prefers a for these sample latencies
+
+    Watch for
+    Use a function for a single operation. If the object itself must transition between behaviors over time, consider State.
+- name: observer
+  alias:
+  - pubsub
+  syntax: |-
+    Notify subscribers when one publisher changes without making it know each subscriber type.
+
+    Example
+    A price feed informs a chart and a recorder. Adding a consumer requires registering one callback.
+
+    Go
+    type Listener func(float64)
+    func Emit(ls []Listener, price float64) {
+        for _, f := range ls { f(price) }
+    }
+
+    Watch for
+    Delivery here is synchronous and O(n). A slow callback stalls the feed. Async delivery needs bounded queues and an explicit drop or retry policy.
+- name: adapter
+  syntax: |-
+    Translate an existing API into the interface your code expects.
+
+    Example
+    Wrap a function so a library accepting io.Writer can use it unchanged.
+
+    Go
+    type WriterFunc func([]byte) (int, error)
+    func (f WriterFunc) Write(p []byte) (int, error) {
+        return f(p)
+    }
+    var _ io.Writer = WriterFunc(nil)
+
+    Watch for
+    Honor short-write and error semantics. An adapter changes the contract shape. A decorator retains it.
+- name: decorator
+  alias:
+  - middleware
+  syntax: |-
+    Wrap an operation with behavior while preserving its public interface.
+
+    Example
+    Add request timing to an HTTP handler without changing its business logic.
+
+    Go
+    func Timed(next http.Handler) http.Handler {
+        return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+            start := time.Now()
+            defer func(){ log.Print(time.Since(start)) }()
+            next.ServeHTTP(w, r)
+        })
+    }
+
+    Watch for
+    Order changes what you measure. Timing outside authentication includes rejected requests. Avoid logging secrets.
+- name: proxy
+  syntax: |-
+    Control access before forwarding to the real implementation.
+
+    Example
+    A read proxy rejects unauthorized calls before contacting the backend.
+
+    Go
+    type Read func(string) (string,error)
+    func Guard(next Read, allowed func(string) bool) Read {
+        return func(k string) (string,error) {
+            if !allowed(k) { return "", errors.New("denied") }
+            return next(k)
+        }
+    }
+
+    Watch for
+    A proxy can skip the downstream call entirely. Keep authorization tied to the actual caller and resource.
+- name: facade
+  syntax: |-
+    Expose a small operation over several subsystems so callers need less orchestration knowledge.
+
+    Example
+    A readiness endpoint checks storage and the event broker through one function.
+
+    Go
+    func Ready(ctx context.Context, db, broker func(context.Context) error) error {
+        if err := db(ctx); err != nil { return err }
+        return broker(ctx)
+    }
+
+    Watch for
+    Keep dependency errors identifiable. A large facade that owns every business decision becomes hard to change.
+- name: composite
+  syntax: |-
+    Let one operation work on a single item or a nested collection.
+
+    Example
+    A check group can contain leaf checks and other groups. Run the same interface at the root.
+
+    Go
+    type Check interface { Run() error }
+    type Group []Check
+    func (g Group) Run() error {
+        for _, c := range g {
+            if err := c.Run(); err != nil { return err }
+        }
+        return nil
+    }
+
+    Watch for
+    This traversal stops at the first error. Visiting every node costs O(n) and uses stack space proportional to tree depth. Avoid cycles.
+- name: command
+  syntax: |-
+    Package an action so a caller can defer or schedule it.
+
+    Example
+    A worker queue accepts different operations through one signature.
+
+    Go
+    type Job func(context.Context) error
+    func Execute(ctx context.Context, job Job) error {
+        if err := ctx.Err(); err != nil { return err }
+        return job(ctx)
+    }
+
+    Watch for
+    Closures are convenient in memory. For a durable queue store a command name, version and arguments instead.
+- name: state
+  syntax: |-
+    Model legal transitions explicitly when an operation depends on lifecycle state.
+
+    Example
+    Reconnect a feed only after disconnection. Reject a second connect while a handshake is running.
+
+    Go
+    type State int
+    const ( Offline State = iota; Connecting; Online )
+    func (s State) Connect() (State, bool) {
+        if s != Offline { return s, false }
+        return Connecting, true
+    }
+
+    Watch for
+    Keep one owner for transitions or synchronize them. Use a table when there are many states and events.
+- name: chain
+  alias:
+  - chain-of-responsibility
+  syntax: |-
+    Pass a request through ordered handlers until one rejects or handles it.
+
+    Example
+    Validate size and schema before expensive lookups.
+
+    Go
+    type Rule func([]byte) error
+    func CheckAll(b []byte, rules ...Rule) error {
+        for _, rule := range rules {
+            if err := rule(b); err != nil { return err }
+        }
+        return nil
+    }
+
+    Watch for
+    Ordering is observable. The first failure wins. Evaluate all rules separately if the caller needs every validation error.
+- name: iterator
+  alias:
+  - iter
+  syntax: |-
+    Traverse items without exposing how the collection stores them.
+
+    Example
+    Provide a Go 1.23+ range function over only healthy host names.
+
+    Go
+    func Healthy(hosts map[string]bool) func(func(string) bool) {
+        return func(yield func(string) bool) {
+            for h, ok := range hosts {
+                if ok && !yield(h) { return }
+            }
+        }
+    }
+
+    Watch for
+    Stop immediately when yield returns false. Map order is unspecified. No output slice is allocated.
+- name: repository
+  alias:
+  - repo
+  syntax: |-
+    Hide persistence details behind operations named for the domain.
+
+    Example
+    A service asks for the latest quote. Tests can supply an in-memory implementation.
+
+    Go
+    type Quotes interface {
+        Latest(ctx context.Context, symbol string) (int64,error)
+    }
+
+    Watch for
+    Define units and missing-data behavior. Generic CRUD wrappers often obscure transaction boundaries and expensive queries.
+- name: injection
+  alias:
+  - di
+  syntax: |-
+    Supply dependencies from the outside so the caller controls lifetime and tests can choose substitutes.
+
+    Example
+    Replace the wall clock with a fixed function in expiry tests.
+
+    Go
+    type Service struct { Now func() time.Time }
+    func (s Service) Expired(end time.Time) bool {
+        return !s.Now().Before(end)
+    }
+    // Production uses Service{Now: time.Now}
+
+    Watch for
+    Validate required dependencies during construction. A container is rarely needed for a small service.
+- name: options
+  alias:
+  - functional-options
+  syntax: |-
+    Represent optional settings as functions applied to defaults.
+
+    Example
+    Allow client options to grow without changing every call site.
+
+    Go
+    type Config struct{ Limit int }
+    type Option func(*Config)
+    func WithLimit(n int) Option {
+        return func(c *Config){ c.Limit = n }
+    }
+    // for _, apply := range opts { apply(&cfg) }
+
+    Watch for
+    Validate after applying all options. Decide whether duplicate settings should override or fail.
+- name: creational
+  alias:
+  - create
+  include:
+  - factory
+  - builder
+  - prototype
+  - singleton
+- name: structural
+  alias:
+  - structure
+  include:
+  - adapter
+  - decorator
+  - proxy
+  - facade
+  - composite
+- name: behavioral
+  alias:
+  - behavior
+  include:
+  - strategy
+  - observer
+  - command
+  - state
+  - chain
+  - iterator
+- name: backend
+  include:
+  - injection
+  - repository
+  - options
+- name: l1
+  include:
+  - factory
+  - builder
+  - options
+- name: l2
+  include:
+  - adapter
+  - decorator
+  - proxy
+- name: l3
+  include:
+  - strategy
+  - state
+  - command
+- name: l4
+  include:
+  - observer
+  - chain
+  - iterator
+- name: l5
+  include:
+  - facade
+  - composite
+  - repository
+- name: l6
+  include:
+  - injection
+  - singleton
+  - prototype

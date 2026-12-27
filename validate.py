@@ -33,7 +33,7 @@ for language in languages:
     print(language["name"], len(cards))
 
 # Every coding topic must expose the same ordered primary keys in help.
-coding = "golang rust c cpp python javascript nodejs bash terraform ansible".split()
+coding = "golang rust c cpp python javascript nodejs bash terraform ansible jinja2".split()
 core = "var string char arr slc map for while loop cond struct func".split()
 advanced = "error iter sort concurrency cleanup".split()
 topics = {row["name"]: row["database"] for row in languages}
@@ -80,3 +80,15 @@ for name, keys in queries.items():
     for n in range(1,7):
         assert len(keys[f"l{n}"]["include"]) == 3
 assert queries["postgres"].keys() == queries["mongodb"].keys()
+
+for lang in languages:
+    if "parent" in lang:
+        assert lang["name"] in index(load(topics[lang["parent"]])), lang
+for name in ("design", "pattern", "alloy", "jinja2"):
+    cards = index(load(topics[name]))
+    for level in range(1, 7):
+        assert len(cards["l" + str(level)]["include"]) == 3
+    if name in ("design", "pattern"):
+        for card in load(topics[name]):
+            if "syntax" in card:
+                assert all(label in card["syntax"] for label in ("Example\n", "Watch for\n"))

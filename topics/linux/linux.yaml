@@ -696,6 +696,7 @@
 - name: performance
   alias: [perf, monitor]
   syntax: |
+    # For Linux perf use linux perf stat or linux perf help.
     vmstat 1                  # virtual mem
     iostat 1                 # disk I/O
     mpstat 1                 # CPU stats
@@ -918,3 +919,16 @@
     sed -n '40,60p' app.log
     sed -n '/BEGIN/,/END/p' app.log
     sed 's/old/new/g' config.txt         # source unchanged
+
+- name: bpftrace
+  syntax: |
+    # List available syscall probes.
+    bpftrace -l 'tracepoint:syscalls:sys_enter_*'
+    # linux bpftrace help for examples.
+    # Tracing requires kernel support and permissions.
+
+- name: packages
+  syntax: |
+    # Identify the package manager.
+    command -v apt dnf pacman zypper
+    # Try linux packages apt or linux packages help.

@@ -67,10 +67,11 @@ local function rank(rows, q)
   return list
 end
 
-local langs
+local langs, parents
 local function languages()
   if langs then return langs end
   manifest = read("index")
+  parents = read("parents")
   local by = {}
   for alias,name in pairs(manifest) do
     by[name] = by[name] or {name=name,alias={}}
@@ -85,16 +86,20 @@ end
 local directory
 local function topic_help(available)
   if not directory then
-    local lines = {("  %d topics  ·  go help for keys"):format(#available),
+    local total = #available
+    for _ in pairs(parents) do total = total-1 end
+    local lines = {("  %d topics  ·  go help for keys"):format(total),
       "  Ctrl-D/B scroll  ·  Ctrl-U clear", ""}
     for _,row in ipairs(available) do
-      local aliases = {}
-      for _,alias in ipairs(row.alias) do
-        if alias ~= row.name then aliases[#aliases+1] = alias end
+      if not parents[row.name] then
+        local aliases = {}
+        for _,alias in ipairs(row.alias) do
+          if alias ~= row.name then aliases[#aliases+1] = alias end
+        end
+        table.sort(aliases)
+        local suffix = #aliases > 0 and ("  ·  "..table.concat(aliases,", ")) or ""
+        lines[#lines+1] = "  "..row.name..suffix
       end
-      table.sort(aliases)
-      local suffix = #aliases > 0 and ("  ·  "..table.concat(aliases,", ")) or ""
-      lines[#lines+1] = "  "..row.name..suffix
     end
     directory = table.concat(lines,"\n")
   end
@@ -166,6 +171,11 @@ function M.lookup(query, selection, page)
     suggest(available,lang,"")
     return {}, "Choose a topic",choices
   end
+  -- Keep bare parent cards intact. A following word selects the tool.
+  local tool, subquery = rest:match("^(%S+)%s+(.*)$")
+  if tool and parents[tool] == name then
+    lang, name, rest = lang.." "..tool, tool, subquery
+  end
   local t, hits, seen, missing = topic(name), {}, {}, {}
   local function add(c)
     if seen[c.name] then return end
@@ -177,7 +187,13 @@ function M.lookup(query, selection, page)
   if rest == "help" then
     local keys = {}
     for _,c in ipairs(t.rows) do keys[#keys+1] = c.name end
-    return {},table.concat(keys,"   "),choices
+    local tools = {}
+    for child,parent in pairs(parents) do
+      if parent == name then tools[#tools+1] = child end
+    end
+    table.sort(tools)
+    local hint = #tools > 0 and ("Tools · "..table.concat(tools,"  ").."\n") or ""
+    return {},hint..table.concat(keys,"   "),choices
   end
   local words = {}
   for pos,key in rest:gmatch("()([^,%s]+)") do
