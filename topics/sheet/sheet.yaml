@@ -1,0 +1,106 @@
+- name: commands
+  alias: [cmd, cmds, all, index]
+  include: [open, layout, toggle, focus, limit, theme, color, compare, update]
+- name: open
+  alias: [start, query, sheet]
+  syntax: |-
+    :Sheet       Toggle last search
+    :Sheet help  List topics
+    :Sheet go help
+    :Sheet go for cond struct
+    :Sheet go map get, map set
+    :Sheet sheet help
+- name: layout
+  alias: [left, right, float, sidebar, sheetleft, sheetright, sheetfloat]
+  syntax: |-
+    :SheetRight go for
+    :SheetLeft rust trait
+    :SheetFloat bash loop
+    Omit the query to keep it.
+- name: toggle
+  alias: [sheettogglefloat, sheettogglesidebar]
+  syntax: |-
+    Alt+F  :SheetToggleSidebar
+    Alt+M  :SheetToggleFloat
+    Switch layout with the other key.
+    Repeat the same key to close.
+- name: focus
+  alias: [sheetfocus, close, exit]
+  syntax: |-
+    :SheetFocus  Resume typing
+    Esc / Enter  Return to code
+    Sidebar stays. Float closes.
+    Ctrl+G / Ctrl+C  Close search
+    In sidebar results use Enter
+    for search or q to close.
+- name: limit
+  alias: [sheetlimit, page, pages, max-cards]
+  syntax: |-
+    :SheetLimit    Show page size
+    :SheetLimit 5  Set for session
+    Ctrl+Left / Right  Cycle pages
+    Ctrl+D / B  Scroll results
+    PageDown / PageUp also scroll.
+- name: theme
+  alias: [sheettheme, palette]
+  syntax: |-
+    :SheetTheme  Show current name
+    :SheetTheme glacier-mint
+    Tab completes theme names.
+    Alt+T / Alt+Y  Next / previous
+    Both layouts share the theme.
+- name: color
+  alias: [sheetcolor, syntax, highlight]
+  syntax: |-
+    :SheetColor  Toggle syntax
+    Alt+C does this in search.
+    For plain code, check
+    :syntax enable
+    and the language syntax file.
+- name: update
+  alias: [sheetupdate, refresh]
+  syntax: |-
+    :SheetUpdate  Weapon only
+    Updates the plugin and data.
+    In offline Docker, pull Weapon
+    and rebuild the image instead.
+- name: keys
+  alias: [shortcuts, hotkeys]
+  include: [toggle, navigate, focus, limit, theme, color]
+- name: navigate
+  alias: [tab, clear, suggestions]
+  syntax: |-
+    In the search box
+    Down / Ctrl+N  Next suggestion
+    Up / Ctrl+P    Previous
+    Tab            Accept
+    Ctrl+U         Clear search
+- name: compare
+  alias: [cmp, diff]
+  syntax: |-
+    :Sheet cmp go rust struct
+    :Sheet compare go rust loop
+    Pick two topics and one key.
+- name: themes
+  alias: [palettes]
+  syntax: |-
+    onyx glacier carbon midnight
+    onyx-blue onyx-mint
+    onyx-lilac onyx-sand
+    glacier-blue glacier-mint
+    glacier-lilac glacier-sand
+    sage fog oat graphite lavender
+    rose lagoon ember ocean linen
+    ice amber orchid jade
+- name: config
+  alias: [opts, options, setup, settings]
+  syntax: |-
+    -- Weapon plugin opts
+    layout = "sidebar", -- or float
+    side = "right", -- or left
+    width = 35,
+    max_cards = 3,
+    cards = true,
+    color = true,
+    theme = "glacier",
+    blend = 16, -- float

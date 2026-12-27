@@ -9,6 +9,9 @@ local ok, err = pcall(function()
     for _,c in ipairs(rows) do table.insert(out,c.name) end
     assert(table.concat(out," ")==want,q.." got "..table.concat(out," "))
   end
+  check("sheet commands","open layout toggle")
+  check("sheet SheetTheme","theme")
+  check("sheet keys","toggle navigate focus")
   check("compare go rust struct","go / struct rust / struct")
   check("cmp go rs interface","go / interface rs / trait")
   check("cmp go bash map get","go / map-get bash / map-get")

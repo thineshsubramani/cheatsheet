@@ -224,3 +224,7 @@ languages:
   - name: jinja2
     database: topics/jinja2/jinja2.yaml
     alias: [jinja, j2]
+
+  - name: sheet
+    database: topics/sheet/sheet.yaml
+    alias: [nvim-sheet, quicksheet]
