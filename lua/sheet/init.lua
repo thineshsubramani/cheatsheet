@@ -20,11 +20,14 @@ local function topic(name)
 end
 
 local themes = require("sheet.themes")
-local config = { theme = vim.o.background == "light" and "ice" or "sage", layout = "float", side = "right", width = 48, blend = 16, color = true, cards = true, max_cards = 3 }
+local config = { theme = vim.o.background == "light" and "ice" or "sage", layout = "float", side = "right", width = 48, blend = 16, color = true, cards = true, max_cards = 3, suggestions = "fill" }
 function M.setup(opts)
   local next_config = vim.tbl_extend("force", config, opts or {})
   local n = next_config.max_cards
   assert(type(n) == "number" and n >= 1 and n % 1 == 0, "sheet: max_cards must be a positive integer")
+  local count = next_config.suggestions
+  assert(count == "fill" or (type(count) == "number" and count >= 1 and count % 1 == 0),
+    "sheet: suggestions must be fill or a positive integer")
   themes.resolve(next_config.theme)
   config = next_config
   assert(config.side == "left" or config.side == "right", "sheet: invalid side")
@@ -47,7 +50,13 @@ local function score(key, q)
   return 200 + p + #key
 end
 
-local function rank(rows, q)
+local rows_per_column = 3
+local function capacity(width)
+  local fit = rows_per_column * math.max(1,math.floor(width/11))
+  return config.suggestions == "fill" and fit or math.min(fit,config.suggestions)
+end
+
+local function rank(rows, q, limit)
   local list = {}
   for _,c in ipairs(rows) do
     local best = score(c.name:lower(), q)
@@ -58,9 +67,9 @@ local function rank(rows, q)
     if best then
       local pos = #list+1
       while pos > 1 and list[pos-1].value > best do pos = pos-1 end
-      if pos <= 3 then
+      if pos <= limit then
         table.insert(list, pos, { card=c, value=best })
-        list[4] = nil
+        list[limit+1] = nil
       end
     end
   end
@@ -152,7 +161,8 @@ local function compare(rest, page, suggest, choices)
 end
 
 -- Return preview cards, a status message and replacements for the last token.
-function M.lookup(query, selection, page)
+function M.lookup(query, selection, page, width)
+  local limit = capacity(width or api.nvim_win_get_width(0))
   local available = languages()
   local lang, rest = query:lower():match("^%s*(%S+)%s*(.*)$")
   if not lang or (rest == "" and (lang == "help" or lang == "list" or lang == "--help")) then
@@ -161,7 +171,7 @@ function M.lookup(query, selection, page)
   local name = manifest[lang]
   local choices = {}
   local function suggest(rows, q, prefix)
-    for _,hit in ipairs(rank(rows,q)) do
+    for _,hit in ipairs(rank(rows,q,limit)) do
       local c = hit.card
       choices[#choices+1] = { label=c.name, text=prefix..c.name.." ", card=c }
     end
@@ -380,6 +390,36 @@ function M.color()
   return config.color
 end
 
+-- Fill down, then across, so Down and Tab follow the original rank order.
+-- Screen cells determine padding, but highlights use byte offsets.
+local function grid(choices,selected,width)
+  local lines,marks = {},{}
+  local cols = math.max(1,math.ceil(#choices/rows_per_column))
+  local cell = math.floor(width/cols)
+  for i,item in ipairs(choices) do
+    local row = (i-1)%rows_per_column+1
+    local prefix = lines[row] or ""
+    local marker = i == selected and " › " or "   "
+    local label = item.label
+    local room = cell-vim.fn.strdisplaywidth(marker)-1
+    if room > 0 then
+      if vim.fn.strdisplaywidth(label) > room then
+        local n = room-1
+        label = vim.fn.strcharpart(item.label,0,n).."…"
+        while n > 0 and vim.fn.strdisplaywidth(label) > room do
+          n = n-1
+          label = vim.fn.strcharpart(item.label,0,n).."…"
+        end
+      end
+      local text = marker..label
+      marks[i] = {row-1,#prefix,#prefix+#text}
+      local pad = i+rows_per_column <= #choices and cell-vim.fn.strdisplaywidth(text) or 0
+      lines[row] = prefix..text..string.rep(" ",pad)
+    end
+  end
+  return lines,marks
+end
+
 local function open(query)
   local dock = config.layout == "sidebar"
   local width = math.min(96,vim.o.columns-6)
@@ -431,15 +471,15 @@ local function open(query)
     if active ~= s then return end
     local q = api.nvim_buf_get_lines(s.input,0,1,false)[1] or ""
     if q ~= s.query then s.selected = 1; s.query = q; s.page = 1 end
-    local ok,cards,note,choices,current = pcall(M.lookup,q,s.selected,s.page)
+    local width = api.nvim_win_get_width(s.results)
+    if s.width ~= width then s.width = width; s.selected = 1 end
+    local ok,cards,note,choices,current = pcall(M.lookup,q,s.selected,s.page,width)
     s.page = current or 1
     if not ok then note,cards,choices = tostring(cards),{},{} end
     s.choices = choices
-    local lines,heads,hints = {},{},{}
+    local lines,marks = grid(choices,s.selected,width)
+    local heads,hints = {},{}
     local styled = config.cards
-    for i,item in ipairs(choices) do
-      lines[#lines+1] = (i == s.selected and "  › " or "    ")..item.label
-    end
     if note ~= "" then
       if note:find("\n",1,true) then
         vim.list_extend(lines,vim.split(note,"\n",{plain=true}))
@@ -471,8 +511,8 @@ local function open(query)
     vim.bo[s.output].modifiable = false
     colorize(s,q)
     api.nvim_buf_clear_namespace(s.output,ns,0,-1)
-    for i in ipairs(choices) do
-      api.nvim_buf_add_highlight(s.output,ns,i == s.selected and (styled and "SheetSelected" or "PmenuSel") or (styled and "SheetHint" or "Comment"),i-1,0,-1)
+    for i,mark in ipairs(marks) do
+      api.nvim_buf_add_highlight(s.output,ns,i == s.selected and (styled and "SheetSelected" or "PmenuSel") or (styled and "SheetHint" or "Comment"),mark[1],mark[2],mark[3])
     end
     if styled then
       decorate(s.output,lines,heads)
@@ -487,6 +527,15 @@ local function open(query)
     api.nvim_win_set_cursor(s.results,{1,0})
   end
   s.render = render
+  if dock and vim.fn.exists("##WinResized") == 1 then
+    local resize = api.nvim_create_autocmd("WinResized",{callback=function()
+      if active == s and api.nvim_win_is_valid(s.results) and api.nvim_win_is_valid(s.input)
+          and api.nvim_win_get_width(s.results) ~= s.width then render() end
+    end})
+    api.nvim_create_autocmd("BufWipeout",{buffer=s.input,once=true,callback=function()
+      pcall(api.nvim_del_autocmd,resize)
+    end})
+  end
   local function replace(text)
     api.nvim_buf_set_lines(s.input,0,-1,false,{text})
     api.nvim_win_set_cursor(s.prompt,{1,#text})
@@ -545,6 +594,14 @@ local function open(query)
   end
   replace(query and query ~= "" and query or last)
   vim.cmd("startinsert!")
+end
+
+function M.suggestions(value)
+  if value ~= nil and value ~= "" then
+    M.setup({suggestions=tonumber(value) or value})
+    if active then active.selected = 1; active.render() end
+  end
+  return config.suggestions
 end
 
 function M.limit(value)

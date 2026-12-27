@@ -1,6 +1,6 @@
 - name: commands
   alias: [cmd, cmds, all, index]
-  include: [open, layout, toggle, focus, limit, theme, color, compare, update]
+  include: [open, layout, toggle, focus, limit, suggestions, theme, color, compare, update]
 - name: open
   alias: [start, query, sheet]
   syntax: |-
@@ -67,8 +67,17 @@
 - name: keys
   alias: [shortcuts, hotkeys]
   include: [toggle, navigate, focus, limit, theme, color]
+- name: suggestions
+  alias: [suggest, sheetsuggestions, fill]
+  syntax: |-
+    :SheetSuggestions       Show mode
+    :SheetSuggestions fill  Auto-fit
+    :SheetSuggestions 5     Up to 5
+    Down moves through each column.
+    Tab accepts the full suggestion.
+    :SheetLimit only changes cards.
 - name: navigate
-  alias: [tab, clear, suggestions]
+  alias: [tab, clear]
   syntax: |-
     In the search box
     Down / Ctrl+N  Next suggestion
@@ -100,6 +109,7 @@
     side = "right", -- or left
     width = 35,
     max_cards = 3,
+    suggestions = "fill",
     cards = true,
     color = true,
     theme = "glacier",

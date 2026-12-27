@@ -36,3 +36,8 @@ end,{nargs="?",complete=function(prefix)
     return name:sub(1,#prefix) == prefix
   end,require("sheet.themes").names)
 end})
+
+vim.api.nvim_create_user_command("SheetSuggestions",function(o)
+  local value = require("sheet").suggestions(o.args)
+  vim.notify("Sheet · suggestions "..tostring(value))
+end,{nargs="?",complete=function() return {"fill"} end})
