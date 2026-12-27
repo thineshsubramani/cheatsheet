@@ -760,3 +760,24 @@
   include:
   - file-read
   - file-write
+
+- name: interface
+  alias:
+  - iface
+  - intf
+  - interfaces
+  syntax: |-
+    # Validate a task input contract. No interface type.
+    - ansible.builtin.assert:
+        that:
+          - host_cfg is mapping
+          - host_cfg.name is string
+- name: method
+  syntax: |-
+    # Use a filter on a value. No method declarations in tasks.
+    - ansible.builtin.debug:
+        msg: "{{ host_cfg.name | upper }}"
+- name: enum
+  syntax: |-
+    - ansible.builtin.assert:
+        that: state in ['idle', 'running']

@@ -1,0 +1,203 @@
+
+- name: start
+  alias:
+  - schema
+  syntax: |-
+    -- requests(id bigint, service text, status int, duration_ms double precision, ts timestamptz, meta jsonb)
+    SELECT * FROM requests LIMIT 1;
+- name: select
+  alias:
+  - find
+  - project
+  syntax: |-
+    SELECT service, status FROM requests LIMIT 20;
+- name: filter
+  alias:
+  - where
+  - match
+  syntax: |-
+    SELECT * FROM requests WHERE service = 'api' AND status >= 500 LIMIT 20;
+- name: exclude
+  syntax: |-
+    SELECT * FROM requests WHERE service <> 'api' LIMIT 20;
+- name: regex
+  syntax: |-
+    SELECT * FROM requests WHERE service ~* '^api' LIMIT 20;
+- name: in
+  syntax: |-
+    SELECT * FROM requests WHERE status IN (502,503,504) LIMIT 20;
+- name: or
+  syntax: |-
+    SELECT * FROM requests WHERE status >= 500 OR duration_ms > 500 LIMIT 20;
+- name: 'null'
+  alias:
+  - missing
+  syntax: |-
+    SELECT * FROM requests WHERE status IS NULL LIMIT 20;
+- name: sort
+  alias:
+  - order
+  syntax: |-
+    SELECT * FROM requests ORDER BY ts DESC, id DESC LIMIT 10;
+- name: limit
+  syntax: |-
+    SELECT * FROM requests LIMIT 5;
+- name: offset
+  alias:
+  - skip
+  syntax: |-
+    SELECT * FROM requests ORDER BY id LIMIT 20 OFFSET 40;
+- name: page
+  alias:
+  - cursor
+  syntax: |-
+    SELECT * FROM requests WHERE id > 100 ORDER BY id LIMIT 20;
+- name: distinct
+  syntax: |-
+    SELECT DISTINCT service FROM requests;
+- name: count
+  syntax: |-
+    SELECT count(*) FROM requests WHERE status >= 500;
+- name: group
+  alias:
+  - agg
+  - by
+  - aggregate
+  syntax: |-
+    SELECT service, count(*) AS n FROM requests GROUP BY service;
+- name: having
+  syntax: |-
+    SELECT service, count(*) FROM requests GROUP BY service HAVING count(*) > 100;
+- name: top
+  alias:
+  - topk
+  syntax: |-
+    SELECT service, count(*) AS n FROM requests GROUP BY service ORDER BY n DESC LIMIT 5;
+- name: sum
+  syntax: |-
+    SELECT sum(duration_ms) FROM requests;
+- name: avg
+  syntax: |-
+    SELECT avg(duration_ms) FROM requests;
+- name: min
+  syntax: |-
+    SELECT min(duration_ms) FROM requests;
+- name: max
+  syntax: |-
+    SELECT max(duration_ms) FROM requests;
+- name: p50
+  syntax: |-
+    SELECT percentile_cont(0.50) WITHIN GROUP (ORDER BY duration_ms) FROM requests;
+- name: p90
+  syntax: |-
+    SELECT percentile_cont(0.90) WITHIN GROUP (ORDER BY duration_ms) FROM requests;
+- name: p95
+  syntax: |-
+    SELECT percentile_cont(0.95) WITHIN GROUP (ORDER BY duration_ms) FROM requests;
+- name: p99
+  alias:
+  - latency
+  syntax: |-
+    SELECT percentile_cont(0.99) WITHIN GROUP (ORDER BY duration_ms) FROM requests;
+- name: join
+  alias:
+  - lookup
+  syntax: |-
+    SELECT r.id, s.owner FROM requests r LEFT JOIN services s ON s.name=r.service LIMIT 20;
+- name: json
+  alias:
+  - nested
+  syntax: |-
+    SELECT meta->>'region' FROM requests WHERE meta->>'env'='prod' LIMIT 20;
+- name: array
+  alias:
+  - unwind
+  syntax: |-
+    SELECT id, jsonb_array_elements_text(meta->'tags') FROM requests LIMIT 20;
+- name: range
+  alias:
+  - time
+  syntax: |-
+    SELECT count(*) FROM requests WHERE ts >= now() - interval '5 minutes';
+- name: window
+  syntax: |-
+    SELECT id, row_number() OVER (PARTITION BY service ORDER BY ts,id) FROM requests LIMIT 20;
+- name: trend
+  alias:
+  - bucket
+  syntax: |-
+    SELECT date_trunc('minute',ts) AS minute, count(*) FROM requests GROUP BY 1 ORDER BY 1 DESC LIMIT 60;
+- name: ratio
+  syntax: |-
+    SELECT avg((status >= 500)::int) FROM requests WHERE status IS NOT NULL;
+- name: explain
+  alias:
+  - plan
+  syntax: |-
+    EXPLAIN SELECT * FROM requests WHERE service='api' ORDER BY ts DESC LIMIT 20;
+- name: index
+  alias:
+  - indexes
+  syntax: |-
+    SELECT indexname,indexdef FROM pg_indexes WHERE tablename='requests';
+- name: index-create
+  alias:
+  - index create
+  syntax: |-
+    -- DDL. Review storage and build cost before running.
+    CREATE INDEX CONCURRENTLY requests_service_ts ON requests(service,ts DESC);
+- name: debug
+  syntax: |-
+    SELECT pid,state,wait_event_type,wait_event FROM pg_stat_activity WHERE state <> 'idle';
+- name: insert
+  syntax: |-
+    -- Writes one lab row.
+    INSERT INTO requests(id,service,status,duration_ms,ts) VALUES (101,'api',200,15,now());
+- name: update
+  syntax: |-
+    -- Writes matching lab row. Assumes unique id.
+    UPDATE requests SET status=204 WHERE id=101 RETURNING id;
+- name: delete
+  syntax: |-
+    -- Destructive. Verify lab id first.
+    DELETE FROM requests WHERE id=101 RETURNING id;
+- name: upsert
+  syntax: |-
+    -- Writes data. Requires a unique id constraint.
+    INSERT INTO requests(id,service,status,ts) VALUES (101,'api',200,now()) ON CONFLICT (id) DO UPDATE SET status=EXCLUDED.status;
+- name: exists
+  syntax: |-
+    SELECT EXISTS (SELECT 1 FROM requests WHERE status=503);
+- name: between
+  syntax: |-
+    SELECT * FROM requests WHERE duration_ms BETWEEN 100 AND 500 LIMIT 20;
+- name: l1
+  include:
+  - start
+  - select
+  - filter
+- name: l2
+  include:
+  - sort
+  - limit
+  - page
+- name: l3
+  include:
+  - group
+  - having
+  - top
+- name: l4
+  include:
+  - join
+  - json
+  - array
+- name: l5
+  include:
+  - range
+  - trend
+  - p95
+- name: l6
+  include:
+  - index
+  - explain
+  - debug

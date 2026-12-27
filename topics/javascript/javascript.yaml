@@ -582,3 +582,23 @@
   include:
   - file-read
   - file-write
+
+- name: interface
+  alias:
+  - iface
+  - intf
+  - interfaces
+  syntax: |-
+    // Duck typing. No native interface declaration.
+    function hello(g) {
+      if (typeof g?.greet !== "function") throw new TypeError("missing greet");
+      return g.greet();
+    }
+- name: method
+  syntax: |-
+    const host = { name: "api", label() { return this.name; } };
+    host.label();
+- name: enum
+  syntax: |-
+    // Frozen constants, no enum type.
+    const State = Object.freeze({ IDLE: 0, RUNNING: 1 });

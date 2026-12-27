@@ -288,10 +288,15 @@
   - iface
   - intf
   - interfaces
+  - trait
+  - traits
   syntax: |
     type Greeter interface {
         Greet() string
     }
+    // Host satisfies Greeter implicitly via its method set.
+    type Host struct{}
+    func (Host) Greet() string { return "hello" }
     func sayHello(g Greeter) {
         fmt.Println(g.Greet())
     }
@@ -952,3 +957,16 @@
     resp, err := client.Get(url)
     if err != nil { return err }
     defer resp.Body.Close()
+
+- name: method
+  syntax: |-
+    type Host struct{ Name string }
+    func (h Host) Label() string { return h.Name }
+- name: enum
+  syntax: |-
+    type State int
+    const (
+        Idle State = iota
+        Running
+    )
+    // Typed constants. Other integer values are still possible.

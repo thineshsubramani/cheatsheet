@@ -1,6 +1,9 @@
+
 - name: filter
   syntax: |-
     {job="api"} |= "timeout" != "health"
+  alias:
+  - where
 - name: json
   syntax: |-
     {job="api"} | json | __error__="" | level="warn"
@@ -16,6 +19,7 @@
 - name: agg
   alias:
   - count
+  - aggregate
   syntax: |-
     sum by (job) (count_over_time({job="api"}[10m]))
 - name: error
@@ -30,3 +34,226 @@
   - latency
   syntax: |-
     quantile_over_time(0.99, {job="api"} | json | unwrap duration_ms | __error__="" [5m]) by (job)
+- name: start
+  syntax: |-
+    {job="api"}
+    # Start with indexed stream labels. Set time in Grafana.
+- name: select
+  alias:
+  - find
+  syntax: |-
+    {job="api",env="prod"}
+    # Match both labels. Missing labels will exclude streams.
+- name: exclude
+  syntax: |-
+    {job="api"} != "health" !~ "(?i)probe|metrics"
+    # Filter raw lines before parsing.
+- name: group
+  alias:
+  - by
+  syntax: |-
+    sum by (job, status) (rate({job="api"} | json status="status" | __error__="" [5m]))
+    # One request log per event. Avoid grouping by request IDs.
+- name: without
+  syntax: |-
+    sum without (instance) (rate({job="api"}[5m]))
+    # Other stream labels still split results.
+- name: total
+  syntax: |-
+    sum(count_over_time({job="api"}[5m]))
+    # Exact matching lines in this window.
+- name: throughput
+  alias:
+  - rps
+  syntax: |-
+    sum(rate({job="api"}[5m]))
+    # Lines per second. Equals RPS only for one line per request.
+- name: top
+  alias:
+  - topk
+  syntax: |-
+    topk(5, sum by (route) (rate({job="api"} | json route="route" | __error__="" [5m])))
+    # Use normalized route names, not raw URLs.
+- name: bottom
+  alias:
+  - bottomk
+  syntax: |-
+    bottomk(3, sum by (job) (rate({job=~".+"}[5m])))
+- name: threshold
+  syntax: |-
+    sum by (job) (rate({job="api"}[5m])) > 100
+    # Keep jobs above 100 lines/s.
+- name: bool
+  syntax: |-
+    sum(rate({job="api"}[5m])) > bool 100
+    # Convert matching series to 1 or 0.
+- name: offset
+  syntax: |-
+    sum(rate({job="api"}[5m] offset 1d))
+    # Offset attaches directly to the range.
+- name: absent
+  syntax: |-
+    absent_over_time({job="api"}[10m])
+    # Returns 1 when no matching logs arrive.
+- name: ratio
+  syntax: |-
+    sum(rate({job="api"} | json | __error__="" | status >= 500 | status < 600 | __error__="" [5m])) / sum(rate({job="api"}[5m]))
+    # Assumes numeric status and one access log per request.
+- name: percent
+  syntax: |-
+    100 * sum(rate({job="api"} |= "timeout" [5m])) / sum(rate({job="api"}[5m]))
+    # Percentage of lines containing timeout.
+- name: window
+  syntax: |-
+    count_over_time({job="api"}[1h])
+    # Per-stream rolling count, not fixed hourly buckets.
+- name: avg
+  syntax: |-
+    avg_over_time({job="api"} | json duration_ms="duration_ms" | unwrap duration_ms | __error__="" [5m]) by (job)
+    # Milliseconds across parsed events. Exclude conversion failures.
+- name: min
+  syntax: |-
+    min_over_time({job="api"} | json duration_ms="duration_ms" | unwrap duration_ms | __error__="" [5m]) by (job)
+    # Milliseconds across parsed events. Exclude conversion failures.
+- name: max
+  syntax: |-
+    max_over_time({job="api"} | json duration_ms="duration_ms" | unwrap duration_ms | __error__="" [5m]) by (job)
+    # Milliseconds across parsed events. Exclude conversion failures.
+- name: p50
+  syntax: |-
+    quantile_over_time(0.50, {job="api"} | json duration_ms="duration_ms" | unwrap duration_ms | __error__="" [5m]) by (job)
+    # Milliseconds from individual numeric observations.
+- name: p90
+  syntax: |-
+    quantile_over_time(0.90, {job="api"} | json duration_ms="duration_ms" | unwrap duration_ms | __error__="" [5m]) by (job)
+    # Milliseconds from individual numeric observations.
+- name: p95
+  syntax: |-
+    quantile_over_time(0.95, {job="api"} | json duration_ms="duration_ms" | unwrap duration_ms | __error__="" [5m]) by (job)
+    # Milliseconds from individual numeric observations.
+- name: alert
+  syntax: |-
+    sum(rate({job="api"} |= "panic" [5m])) > 0
+    # Alert expression. Configure duration and no-data handling in the ruler.
+- name: trend
+  syntax: |-
+    sum(rate({job="api"}[5m])) / sum(rate({job="api"}[5m] offset 1d))
+    # Compare current throughput to yesterday.
+- name: sum
+  syntax: |-
+    sum(sum_over_time({job="api"} | json size="bytes" | unwrap size | __error__="" [5m]))
+    # Total numeric bytes reported in the payload.
+- name: contains
+  syntax: |-
+    {job="api"} |= "POST" |= "/orders"
+    # Both substrings on the same line.
+- name: logfmt
+  syntax: |-
+    {job="api"} | logfmt | __error__="" | level="error"
+    # Parse key=value logs.
+- name: pattern
+  syntax: |-
+    {job="api"} | pattern "<method> <route> <status>" | status="500"
+    # Input example: GET /orders 500
+- name: regexp
+  syntax: |-
+    {job="api"} | regexp "status=(?P<status>[0-9]{3})" | status=~"5.."
+    # Named capture extracts a field. regex only filters text.
+- name: nested
+  syntax: |-
+    {job="api"} | json code="http.status", path="http.route" | __error__=""
+    # Extract only the nested fields you need.
+- name: format
+  syntax: |-
+    {job="api"} | json | __error__="" | line_format "{{.method}} {{.route}} {{.status}}"
+    # Change displayed text after parsing.
+- name: label
+  syntax: |-
+    {job="api"} | json | __error__="" | label_format endpoint=route
+    # Rename the extracted label.
+- name: drop
+  syntax: |-
+    {job="api"} | json | drop request_id, trace_id
+    # Remove high-cardinality labels before aggregation.
+- name: keep
+  syntax: |-
+    {job="api"} | json | keep job, status
+    # Retain selected labels in output.
+- name: slow
+  syntax: |-
+    {job="api"} | json | duration_ms > 500 | __error__=""
+    # Filter numeric JSON milliseconds.
+- name: duration
+  syntax: |-
+    {job="api"} | logfmt | elapsed > 500ms | __error__=""
+    # Use duration strings like elapsed=1.2s.
+- name: unwrap
+  syntax: |-
+    avg_over_time({job="api"} | logfmt | unwrap duration_seconds(elapsed) | __error__="" [5m]) by (job)
+    # Convert duration strings to seconds before averaging.
+- name: bytes
+  syntax: |-
+    sum(bytes_rate({job="api"}[5m]))
+    # Log bytes/s, not a field in the log.
+- name: trace
+  syntax: |-
+    {job="api"} |= "abc123" | json | trace_id="abc123"
+    # Filter early, then check the exact trace ID.
+- name: errors
+  syntax: |-
+    sum by (route) (count_over_time({job="api"} | json | status=~"5.." | __error__="" [5m]))
+    # Count matching routes using string status labels.
+- name: ip
+  syntax: |-
+    {job="api"} |= ip("10.0.0.0/8")
+    # Match addresses inside a subnet in log text.
+- name: join
+  syntax: |-
+    sum by (job) (rate({job="api"} |= "error" [5m])) / on(job) sum by (job) (rate({job="api"}[5m]))
+    # Match metric vectors by label. No raw line joins.
+- name: l1
+  include:
+  - start
+  - select
+  - filter
+- name: l2
+  include:
+  - regex
+  - exclude
+  - group
+- name: l3
+  include:
+  - throughput
+  - total
+  - top
+- name: l4
+  include:
+  - window
+  - offset
+  - trend
+- name: l5
+  include:
+  - p50
+  - p95
+  - p99
+- name: l6
+  include:
+  - debug
+  - absent
+  - alert
+- name: parsers
+  include:
+  - json
+  - logfmt
+  - pattern
+  - regexp
+- name: fields
+  include:
+  - nested
+  - label
+  - format
+- name: metrics
+  include:
+  - unwrap
+  - bytes
+  - p99

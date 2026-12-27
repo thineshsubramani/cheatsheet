@@ -481,3 +481,27 @@
   include:
   - file-read
   - file-write
+
+- name: interface
+  alias:
+  - iface
+  - intf
+  - interfaces
+  syntax: |-
+    # Module input contract, no interface methods.
+    variable "host" {
+      type = object({ name = string, port = number })
+    }
+- name: method
+  syntax: |-
+    # No instance methods. Pass a value to a function.
+    locals { label = upper(var.host.name) }
+- name: enum
+  syntax: |-
+    variable "state" {
+      type = string
+      validation {
+        condition = contains(["idle", "running"], var.state)
+        error_message = "Expected idle or running."
+      }
+    }

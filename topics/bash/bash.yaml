@@ -757,3 +757,57 @@
   - json read
   syntax: |-
     jq -er '.items[] | .name' input.json
+
+- name: interface
+  alias:
+  - iface
+  - intf
+  - interfaces
+  syntax: |-
+    # No interface type. Check for a required shell function.
+    greet() { printf 'Hello %s\n' "$1"; }
+    declare -F greet >/dev/null && greet api
+- name: method
+  syntax: |-
+    # Pass the receiver explicitly (Bash 4.3+).
+    declare -A host=([name]=api)
+    label() { local -n ref=$1; printf '%s\n' "${ref[name]}"; }
+    label host
+- name: enum
+  syntax: |-
+    # Validate against a closed set.
+    case "$state" in
+      idle|running) echo valid ;;
+      *) echo invalid >&2 ;;
+    esac
+- name: pipe
+  alias:
+  - pipefail
+  syntax: |-
+    set -o pipefail
+    if ! curl -fsS "$url" | jq -e '.ready == true'; then
+      echo 'request or readiness check failed' >&2
+    fi
+- name: read-lines
+  alias:
+  - read lines
+  syntax: |-
+    while IFS= read -r line || [[ -n $line ]]; do
+      printf '%s\n' "$line"
+    done < "$file"
+- name: array-args
+  alias:
+  - array args
+  syntax: |-
+    args=(--connect-timeout 3 --max-time 10)
+    curl -fsS "${args[@]}" -- "$url"
+- name: parallel-limit
+  alias:
+  - parallel limit
+  syntax: |-
+    # GNU xargs. At most four workers.
+    find . -type f -name '*.log' -print0 | xargs -0 -r -P 4 -n 1 wc -l --
+- name: timeout
+  syntax: |-
+    timeout --kill-after=2s 10s ./check.sh
+    # GNU timeout normally returns 124 on expiry.

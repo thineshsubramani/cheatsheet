@@ -317,12 +317,21 @@
 - name: trait
   alias:
   - traits
+  - interface
+  - interfaces
+  - iface
+  - intf
   syntax: |
-    trait Size { fn size(&self) -> usize; }
-    impl Size for String {
-        fn size(&self) -> usize { self.len() }
+    // Explicit implementation. &impl uses static dispatch.
+    trait Greeter { fn greet(&self) -> String; }
+    struct Host;
+    impl Greeter for Host {
+        fn greet(&self) -> String { "hello".into() }
     }
-    fn bytes(value: &impl Size) -> usize { value.size() }
+    fn say_hello(g: &impl Greeter) {
+        println!("{}", g.greet());
+    }
+    // Use &dyn Greeter for dynamic dispatch.
   description: Trait
 
 - name: closure
@@ -731,3 +740,10 @@
   - trait bound
   syntax: |-
     fn show<T: std::fmt::Display>(value: &T) { println!("{value}"); }
+
+- name: method
+  syntax: |-
+    struct Host { name: String }
+    impl Host {
+        fn label(&self) -> &str { &self.name }
+    }

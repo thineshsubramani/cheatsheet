@@ -122,3 +122,22 @@ Use `sheet sre latency` or type `sre latency` inside Sheet. Each guide is three 
 - Projects — pattern, design, agent, bevy, wgpu, ctrader, mt5, aws, gcp.
 
 Replace sample jobs, labels, histogram buckets, service names and environment variables with local values. Correlate queries using the same service and time window. Go profiling assumes a private localhost pprof listener. Linux tracing needs appropriate permissions and may affect performance. Cloud examples use your selected account and region. Protocol sketches are for demo market data only.
+
+## Compare and learn
+
+Use `sheet compare go rust struct` or `sheet cmp go rust interface`. In the Neovim prompt type only `cmp go rust interface`. Choose two distinct topics and one shared key, two-word operation or group. Each side uses the original topic cards in order. Use `sheet cmp go bash map get`, `sheet cmp promql logql p95` or `sheet cmp sql mongo group`. Go interfaces are implicit. Rust uses explicit trait implementations. Bash uses conventions in place of typed interfaces.
+
+Use `sheet TOPIC help` for individual examples. Use `l1` through `l6` to practice three related lookups at once.
+
+| Level | promql / logql | sql / mongo |
+| --- | --- | --- |
+| l1 | Select and filter | Inspect, project and filter |
+| l2 | Match, exclude and group | Sort and paginate |
+| l3 | Throughput, totals and ranking | Group, filter groups and rank |
+| l4 | Time windows and comparisons | Join and unpack data |
+| l5 | Percentiles | Time series and latency |
+| l6 | Missing data and alerts | Indexes and query plans |
+
+For telemetry, replace labels and metrics with local names. Use a counter for request rates and a classic histogram in seconds for PromQL percentiles. LogQL assumes one access log per request with numeric duration_ms. Check units before comparing. Try grouping failures by service, then compare the same window yesterday. In SQL and mongosh use a lab requests table or collection with fields shown by `start`. MongoDB percentile examples need 7+. Writes and DDL are labeled.
+
+Reference manuals · [PromQL](https://prometheus.io/docs/prometheus/latest/querying/functions/) · [LogQL](https://grafana.com/docs/loki/latest/query/metric_queries/) · [PostgreSQL](https://www.postgresql.org/docs/current/functions-aggregate.html) · [MongoDB](https://www.mongodb.com/docs/manual/aggregation/)

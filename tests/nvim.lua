@@ -9,6 +9,23 @@ local ok, err = pcall(function()
     for _,c in ipairs(rows) do table.insert(out,c.name) end
     assert(table.concat(out," ")==want,q.." got "..table.concat(out," "))
   end
+  check("compare go rust struct","go / struct rust / struct")
+  check("cmp go rs interface","go / interface rs / trait")
+  check("cmp go bash map get","go / map-get bash / map-get")
+  check("cmp sql mongo group","sql / group mongo / group")
+  check("rust interface","trait")
+  check("go trait","interface")
+  check("cmp go rs ownership","")
+  local _,_,suggestions = sheet.lookup("cmp go rs struc")
+  assert(suggestions[1].text=="cmp go rs struct ")
+  sheet.setup({max_cards=1})
+  local second = sheet.lookup("cmp go rust struct",1,2)
+  assert(#second==1 and second[1].name=="rust / struct")
+  sheet.setup({max_cards=3})
+  for _,lang in ipairs({"promql","logql","sql","mongo"}) do
+    check(lang.." l1","start select filter")
+    check(lang.." p95","p95")
+  end
   for _,guide in ipairs({"latency","cpu","memory","network","telemetry","pending","leak","rust-slow","aws-timeout","gcp-timeout"}) do
     check("sre "..guide, guide.."-1 "..guide.."-2 "..guide.."-3")
     for step=1,3 do check("sre "..guide.." "..step,guide.."-"..step) end

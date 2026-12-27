@@ -604,3 +604,24 @@
   include:
   - file-read
   - file-write
+
+- name: interface
+  alias:
+  - iface
+  - intf
+  - interfaces
+  syntax: |-
+    struct Greeter {
+        virtual void greet() const = 0;
+        virtual ~Greeter() = default;
+    };
+- name: method
+  syntax: |-
+    struct Host {
+        std::string name;
+        const std::string& label() const { return name; }
+    };
+- name: enum
+  syntax: |-
+    enum class State { Idle, Running };
+    auto s = State::Idle;

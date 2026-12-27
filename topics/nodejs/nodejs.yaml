@@ -657,3 +657,25 @@
   include:
   - file-read
   - file-write
+
+- name: interface
+  alias:
+  - iface
+  - intf
+  - interfaces
+  syntax: |-
+    // Check a plugin contract at runtime.
+    function run(plugin) {
+      if (typeof plugin?.start !== "function") throw new TypeError("missing start");
+      return plugin.start();
+    }
+- name: method
+  syntax: |-
+    class Host {
+      constructor(name) { this.name = name; }
+      label() { return this.name; }
+    }
+- name: enum
+  syntax: |-
+    const State = Object.freeze({ IDLE: 0, RUNNING: 1 });
+    // Frozen constants, no enum type.

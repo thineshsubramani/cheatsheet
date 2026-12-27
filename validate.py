@@ -67,3 +67,16 @@ for group in "net sys proc cpu mem io disk logs svc builtin triage".split():
     for cmd in linux[group]["include"]:
         assert linux[group + " " + cmd] is linux[cmd], (group, cmd)
         assert linux[cmd]["syntax"].startswith("# "), cmd
+
+for name in coding:
+    keys = index(load(topics[name]))
+    assert keys["iface"] is keys["interface"], name
+    assert all(k in keys for k in ("method", "enum")), name
+
+queries = {name: index(load(topics[name])) for name in ("promql","logql","postgres","mongodb")}
+for name, keys in queries.items():
+    for k in "start select filter exclude regex group top count avg min max sum p50 p90 p95 p99 ratio window offset trend debug".split():
+        assert keys[k].get("syntax"), (name, k)
+    for n in range(1,7):
+        assert len(keys[f"l{n}"]["include"]) == 3
+assert queries["postgres"].keys() == queries["mongodb"].keys()

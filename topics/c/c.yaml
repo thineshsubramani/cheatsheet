@@ -712,3 +712,25 @@
   include:
   - file-read
   - file-write
+
+- name: interface
+  alias:
+  - iface
+  - intf
+  - interfaces
+  syntax: |-
+    // Function table instead of a native interface.
+    typedef struct {
+        void *ctx;
+        void (*greet)(void *);
+    } Greeter;
+    void hello(Greeter g) { g.greet(g.ctx); }
+- name: method
+  syntax: |-
+    // Explicit receiver in C.
+    struct Host { const char *name; };
+    const char *label(const struct Host *h) { return h->name; }
+- name: enum
+  syntax: |-
+    enum State { IDLE, RUNNING };
+    enum State s = IDLE;

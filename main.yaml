@@ -204,3 +204,11 @@ languages:
 
   - name: design
     database: topics/design/design.yaml
+
+  - name: postgres
+    database: topics/postgres/postgres.yaml
+    alias: [sql, postgresql, pg, psql]
+
+  - name: mongodb
+    database: topics/mongodb/mongodb.yaml
+    alias: [mongo, mongosh, nosql]

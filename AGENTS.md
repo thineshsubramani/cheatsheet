@@ -23,3 +23,9 @@ Use Python 3 with PyYAML. Run python3 export.py, python3 export.py --check and n
 ## Guides and operations
 
 Keep incident workflows under sre only. Use an ordered group of three leaf cards named issue-1 through issue-3 with aliases like "issue 2". Give each step a tool, purpose, diagnostic command or query, signal and next action. Keep checks observational. Do not change a normal lookup into a workflow. Use debug for service checks, filter and agg for queries where supported, and stable short aliases. Test the group and isolated steps in both clients.
+
+## Comparison and query vocabulary
+
+Reserve compare and cmp. Coding topics must support interface (iface), method and enum after preserving the ordered core. Use native equivalents and explicitly state limitations. Use equivalent examples across languages. Comparison reads the same cards by shared keys, including two-word aliases. Never store duplicate comparison snippets.
+
+Query topics use six ordered three-card lessons. Keep PostgreSQL and MongoDB keys paired, including aliases. Use the same requests example. Prefix writes with an explicit warning and keep lesson groups read-only. For PromQL and LogQL distinguish counters, gauges, lines and extracted samples. State units and assumptions.

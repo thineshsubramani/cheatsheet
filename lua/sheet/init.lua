@@ -81,6 +81,51 @@ local function languages()
   return langs
 end
 
+local function paginate(hits,page,choices,missing)
+  local size = config.max_cards
+  local pages = math.max(1,math.ceil(#hits/size))
+  local current = ((page or 1)-1)%pages+1
+  local first = (current-1)*size
+  local visible = {}
+  for j=first+1,math.min(first+size,#hits) do visible[#visible+1] = hits[j] end
+  local note = pages > 1 and ("  %d/%d   ·   Ctrl ← / →"):format(current,pages) or ""
+  if #missing > 0 then note = note.."  Unknown: "..table.concat(missing,", ") end
+  return visible,note,choices,current
+end
+
+-- Compare shared keys without copying snippets into a second catalog.
+local function compare(rest, page, suggest, choices)
+  local a,b,key = rest:match("^(%S*)%s*(%S*)%s*(.*)$")
+  local left,right = manifest[a],manifest[b]
+  if not left or not right then
+    suggest(languages(),left and b or a,left and ("cmp "..a.." ") or "cmp ")
+    return {},"cmp go rust struct",choices
+  end
+  if left == right then return {},"Choose different topics",choices end
+  local x,y = topic(left),topic(right)
+  key = key:gsub("%s+$",""):gsub("%s+"," ")
+  if not x.keys[key] or not y.keys[key] then
+    local common = {}
+    for k in pairs(x.keys) do
+      if y.keys[k] then common[#common+1] = {name=k} end
+    end
+    table.sort(common,function(i,j) return i.name < j.name end)
+    suggest(common,key,"cmp "..a.." "..b.." ")
+    return {},key == "" and "Choose a shared key" or "No shared match · Tab to complete",choices
+  end
+  local hits = {}
+  local function side(t,label)
+    local c = t.keys[key]
+    for _,member in ipairs(c.include or {c.name}) do
+      local item = t.keys[member]
+      hits[#hits+1] = {name=label.." / "..item.name,syntax=item.syntax,comparison=true}
+    end
+  end
+  side(x,a)
+  side(y,b)
+  return paginate(hits,page,choices,{})
+end
+
 -- Return preview cards, a status message and replacements for the last token.
 function M.lookup(query, selection, page)
   local available = languages()
@@ -93,9 +138,10 @@ function M.lookup(query, selection, page)
       choices[#choices+1] = { label=c.name, text=prefix..c.name.." ", card=c }
     end
   end
+  if lang == "compare" or lang == "cmp" then return compare(rest,page,suggest,choices) end
   if not name then
     suggest(available,lang or "","")
-    return {}, lang and "Choose a topic" or "Try go for cond struct  ·  rust borrow  ·  bash loop",choices
+    return {}, lang and "Choose a topic" or "Try go for cond struct  ·  cmp go rust struct  ·  bash loop",choices
   end
   local t, hits, seen, missing = topic(name), {}, {}, {}
   local function add(c)
@@ -167,15 +213,7 @@ function M.lookup(query, selection, page)
     end
     if #choices == 0 then suggest(t.rows,"",start) end
   end
-  local size = config.max_cards
-  local pages = math.max(1,math.ceil(#hits/size))
-  local current = ((page or 1)-1)%pages+1
-  local first = (current-1)*size
-  local visible = {}
-  for j=first+1,math.min(first+size,#hits) do visible[#visible+1] = hits[j] end
-  local note = pages > 1 and ("  %d/%d   ·   Ctrl ← / →"):format(current,pages) or ""
-  if #missing > 0 then note = note.."  Unknown: "..table.concat(missing,", ") end
-  return visible,note,choices,current
+  return paginate(hits,page,choices,missing)
 end
 
 -- Reuse the two existing windows. Only two range marks per card.
@@ -260,7 +298,7 @@ local syntax = {
   golang="go", rust="rust", python="python", bash="sh", linux="sh",
   c="c", cpp="cpp", javascript="javascript", nodejs="javascript",
   ansible="yaml", terraform="terraform", git="sh", kubernetes="sh",
-  docker="sh", packages="sh",
+  docker="sh", packages="sh", postgres="sql", mongodb="javascript",
 }
 
 local function colorize(s,q)
@@ -334,7 +372,8 @@ local function open(query)
       if #lines > 0 then lines[#lines+1] = "" end
       heads[#heads+1] = #lines
       if styled then
-        lines[#lines+1] = ("  %02d   %s    ·    %s"):format((s.page-1)*config.max_cards+i,c.name,(q:match("%S+") or ""):upper())
+        local suffix = c.comparison and "" or ("    ·    "..(q:match("%S+") or ""):upper())
+        lines[#lines+1] = ("  %02d   %s%s"):format((s.page-1)*config.max_cards+i,c.name,suffix)
         for _,line in ipairs(vim.split(c.syntax:gsub("\n+$",""),"\n")) do
           if linux and line:match("^# ") then
             hints[#hints+1] = #lines

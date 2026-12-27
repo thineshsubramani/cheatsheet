@@ -1,3 +1,4 @@
+
 - name: target
   alias:
   - up
@@ -6,6 +7,8 @@
 - name: filter
   syntax: |-
     http_requests_total{job="api",code=~"5.."}
+  alias:
+  - where
 - name: rate
   syntax: |-
     sum by (job) (rate(http_requests_total[5m]))
@@ -17,6 +20,7 @@
 - name: agg
   alias:
   - sum
+  - aggregate
   syntax: |-
     sum by (job,code) (rate(http_requests_total[5m]))
 - name: join
@@ -44,3 +48,236 @@
 - name: debug
   syntax: |-
     count by (job) (up)
+- name: start
+  syntax: |-
+    http_requests_total{job="api"}
+    # Cumulative counters. Select a range in the UI to graph them.
+- name: select
+  alias:
+  - find
+  syntax: |-
+    up{job="api"}
+    # One value per scrape target. Inspect instance labels.
+- name: exclude
+  syntax: |-
+    http_requests_total{job="api",code!~"5.."}
+    # Negative matchers can also include missing labels.
+- name: regex
+  syntax: |-
+    http_requests_total{job=~"api|worker",code=~"4..|5.."}
+    # Label regexes match the entire value.
+- name: group
+  alias:
+  - by
+  syntax: |-
+    sum by (job, code) (rate(http_requests_total[5m]))
+    # One series per distinct label pair.
+- name: without
+  syntax: |-
+    sum without (instance) (rate(http_requests_total[5m]))
+    # Drop only instance. Other labels still split results.
+- name: count
+  syntax: |-
+    count by (job) (up == 1)
+    # Counts healthy targets, not requests. Empty if none match.
+- name: total
+  syntax: |-
+    sum(increase(http_requests_total{job="api"}[5m]))
+    # Estimated events in the last five minutes.
+- name: throughput
+  alias:
+  - rps
+  syntax: |-
+    sum(rate(http_requests_total{job="api"}[5m]))
+    # Requests per second across instances.
+- name: top
+  alias:
+  - topk
+  syntax: |-
+    topk(5, sum by (route) (rate(http_requests_total[5m])))
+    # Instant query for one top five. Range winners can vary.
+- name: bottom
+  alias:
+  - bottomk
+  syntax: |-
+    bottomk(3, sum by (job) (rate(http_requests_total[5m])))
+- name: threshold
+  syntax: |-
+    sum by (job) (rate(http_requests_total[5m])) > 100
+    # Filter results, retaining the original value.
+- name: bool
+  syntax: |-
+    up == bool 0
+    # 1 for failed scrapes, 0 for healthy. Missing stays absent.
+- name: offset
+  syntax: |-
+    sum(rate(http_requests_total[5m] offset 1d))
+    # Same five-minute window yesterday.
+- name: ratio
+  syntax: |-
+    sum(rate(http_requests_total{job="api",code=~"5.."}[5m])) / sum(rate(http_requests_total{job="api"}[5m]))
+    # 5xx fraction. Check traffic and absent numerator.
+- name: percent
+  syntax: |-
+    100 * sum(rate(http_requests_total{code=~"5.."}[5m])) / sum(rate(http_requests_total[5m]))
+    # Empty numerator is not automatically zero.
+- name: window
+  syntax: |-
+    avg_over_time(up{job="api"}[1h])
+    # Fraction of recorded scrapes that succeeded. Missing samples are excluded.
+- name: avg
+  syntax: |-
+    avg_over_time(process_resident_memory_bytes{job="api"}[5m])
+    # Gauge bytes per series over five minutes.
+- name: min
+  syntax: |-
+    min_over_time(process_resident_memory_bytes{job="api"}[5m])
+    # Gauge bytes per series over five minutes.
+- name: max
+  syntax: |-
+    max_over_time(process_resident_memory_bytes{job="api"}[5m])
+    # Gauge bytes per series over five minutes.
+- name: p50
+  syntax: |-
+    histogram_quantile(0.50, sum by (le, job) (rate(http_request_duration_seconds_bucket[5m])))
+    # Seconds. Preserve le for classic buckets.
+- name: p90
+  syntax: |-
+    histogram_quantile(0.90, sum by (le, job) (rate(http_request_duration_seconds_bucket[5m])))
+    # Seconds. Preserve le for classic buckets.
+- name: p95
+  syntax: |-
+    histogram_quantile(0.95, sum by (le, job) (rate(http_request_duration_seconds_bucket[5m])))
+    # Seconds. Preserve le for classic buckets.
+- name: trend
+  syntax: |-
+    sum(rate(http_requests_total[5m])) / sum(rate(http_requests_total[5m] offset 1d))
+    # 1.2 means 20% higher. Check baseline for zero.
+- name: irate
+  syntax: |-
+    irate(http_requests_total[5m])
+    # Last two samples per series. Prefer rate for alerts.
+- name: resets
+  syntax: |-
+    sum by (job) (resets(http_requests_total[1h]))
+    # Counter decreases can indicate restarts.
+- name: delta
+  syntax: |-
+    delta(process_resident_memory_bytes[1h])
+    # Gauge change in bytes. Avoid delta on counters.
+- name: deriv
+  syntax: |-
+    deriv(process_resident_memory_bytes[30m])
+    # Regression slope in bytes/s for a gauge.
+- name: changes
+  syntax: |-
+    changes(up[1h])
+    # Count recorded state transitions, not missing scrapes.
+- name: predict
+  syntax: |-
+    predict_linear(node_filesystem_avail_bytes{mountpoint="/"}[6h], 4*3600) < 0
+    # Linear estimate of exhaustion within four hours. Check history for step changes.
+- name: and
+  syntax: |-
+    up == 1 and on(job,instance) (process_resident_memory_bytes > 1e9)
+    # Keep healthy targets above one billion bytes.
+- name: unless
+  syntax: |-
+    up unless on(job,instance) process_resident_memory_bytes
+    # Targets missing a process memory series.
+- name: zero
+  syntax: |-
+    sum by (job) (rate(http_requests_total{code=~"5.."}[5m])) or on(job) (0 * sum by (job) (rate(http_requests_total[5m])))
+    # Fill missing errors only for jobs reporting traffic counters.
+- name: subquery
+  syntax: |-
+    max_over_time((sum by (job) (rate(http_requests_total[5m])))[1h:1m])
+    # Peak five-minute throughput across one hour, sampled every minute.
+- name: cardinality
+  syntax: |-
+    topk(10, count by (__name__) ({job="api"}))
+    # Most series by metric. Narrow scope on large backends.
+- name: label
+  syntax: |-
+    label_replace(up, "host", "$1", "instance", "([^:]+):[0-9]+")
+    # Extract hostname from host:port. Excludes IPv6.
+- name: mean
+  syntax: |-
+    sum(rate(http_request_duration_seconds_sum[5m])) / sum(rate(http_request_duration_seconds_count[5m]))
+    # Weighted mean latency in seconds.
+- name: cpu
+  syntax: |-
+    100 * (1 - avg by (instance) (rate(node_cpu_seconds_total{mode="idle"}[5m])))
+    # Node exporter. Non-idle percent includes iowait.
+- name: memory
+  syntax: |-
+    100 * (1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)
+    # Linux node exporter. Percent unavailable.
+- name: disk
+  syntax: |-
+    100 * node_filesystem_avail_bytes{mountpoint="/"} / node_filesystem_size_bytes{mountpoint="/"}
+    # Percent available to non-root.
+- name: network
+  syntax: |-
+    sum by (instance) (rate(node_network_receive_bytes_total{device!="lo"}[5m]))
+    # Bytes/s. Restrict devices to avoid counting bridge traffic twice.
+- name: stale
+  syntax: |-
+    time() - timestamp(up)
+    # Age in seconds of last visible sample. Use absent for vanished series.
+- name: histogram
+  syntax: |-
+    histogram_quantile(0.99, sum by (job) (rate(http_request_duration_seconds[5m])))
+    # Native histogram only. Use p99 for classic buckets.
+- name: l1
+  include:
+  - start
+  - select
+  - filter
+- name: l2
+  include:
+  - regex
+  - exclude
+  - group
+- name: l3
+  include:
+  - throughput
+  - total
+  - top
+- name: l4
+  include:
+  - window
+  - offset
+  - trend
+- name: l5
+  include:
+  - p50
+  - p95
+  - p99
+- name: l6
+  include:
+  - debug
+  - absent
+  - alert
+- name: counter
+  include:
+  - rate
+  - irate
+  - increase
+  - resets
+- name: gauge
+  include:
+  - delta
+  - deriv
+  - predict
+- name: node
+  include:
+  - cpu
+  - memory
+  - disk
+  - network
+- name: matching
+  include:
+  - join
+  - unless
+  - zero
