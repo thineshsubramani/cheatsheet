@@ -62,6 +62,8 @@ local function rank(rows, q, limit)
     local best = score(c.name:lower(), q)
     for _,a in ipairs(c.alias or {}) do
       local value = score(a:lower(), q)
+      -- Prefer a command prefix over a shorter alias, retaining exact aliases.
+      if value and value > 1 and value < 100 then value = value + 4 end
       if value and (not best or value < best) then best = value end
     end
     if best then
@@ -170,10 +172,32 @@ function M.lookup(query, selection, page, width)
   end
   local name = manifest[lang]
   local choices = {}
-  local function suggest(rows, q, prefix)
+  local function suggest(rows, q, prefix, keys)
     for _,hit in ipairs(rank(rows,q,limit)) do
       local c = hit.card
-      choices[#choices+1] = { label=c.name, text=prefix..c.name.." ", card=c }
+      local label = c.name
+      if keys and q ~= "" then
+        -- Keep the command once. Both "kubectl-events" and "events-last"
+        -- share the same "events" stem, even though the first is an alias.
+        local group = keys[c.name.."-ops"]
+        local first = group and group.include and group.include[1]
+        local stem = first and first:match("^([^-]+)%-")
+        if stem and keys[stem] == c and vim.startswith(stem,q) then
+          label = stem
+        else
+          local base, suffix = c.name:match("^([^-]+)(%-.+)$")
+          if c.name:match("%-ops$") then
+            local parent = keys[c.name:sub(1,-5)]
+            if parent and c.include then
+              base, suffix = c.include[1]:match("^([^-]+)%-"), "-all"
+            end
+          end
+          if base and keys[base] and #q >= 2 and (vim.startswith(base,q) or vim.startswith(q,base.."-")) then
+            label = suffix
+          end
+        end
+      end
+      choices[#choices+1] = { label=label, text=prefix..c.name.." ", card=c }
     end
   end
   if lang == "compare" or lang == "cmp" then return compare(rest,page,suggest,choices) end
@@ -248,7 +272,7 @@ function M.lookup(query, selection, page, width)
     else
       local exact = t.keys[k]
       if i == #words and not rest:match("[,%s]$") then
-        suggest(t.rows,k,prefix(i))
+        suggest(t.rows,k,prefix(i),t.keys)
         if not preview() then missing[#missing+1] = k end
       elseif exact then add(exact)
       else missing[#missing+1] = k end
@@ -395,11 +419,22 @@ end
 local function grid(choices,selected,width)
   local lines,marks = {},{}
   local cols = math.max(1,math.ceil(#choices/rows_per_column))
-  local cell = math.floor(width/cols)
+  -- Give unused space from short columns to longer command names.
+  local widths, total = {}, 0
+  for i,item in ipairs(choices) do
+    local col = math.ceil(i/rows_per_column)
+    local need = vim.fn.strdisplaywidth(item.label)+3
+    widths[col] = math.max(widths[col] or 0, need)
+  end
+  for _,need in ipairs(widths) do total = total + need end
+  for col,need in ipairs(widths) do
+    widths[col] = total <= width and (need + math.floor((width-total)/cols)) or math.floor(width/cols)
+  end
   for i,item in ipairs(choices) do
     local row = (i-1)%rows_per_column+1
     local prefix = lines[row] or ""
-    local marker = i == selected and " › " or "   "
+    local cell = widths[math.ceil(i/rows_per_column)]
+    local marker = i == selected and "› " or "  "
     local label = item.label
     local room = cell-vim.fn.strdisplaywidth(marker)-1
     if room > 0 then

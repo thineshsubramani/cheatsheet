@@ -977,6 +977,16 @@
   - journalctl-since
   - journalctl-boot
   - journalctl-filter
+  - journalctl-xe
+
+- name: journalctl-xe
+  alias: [journalctl xe, journalctl -xe, journal xe, journal -xe]
+  syntax: |
+    # Jump to the end with explanations when available.
+    journalctl -xe
+    journalctl -xeu nginx
+    # -e jumps to the end. For newest first use -r.
+    journalctl -u nginx -n 50 -r --no-pager
 
 - name: journalctl-latest
   alias:

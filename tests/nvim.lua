@@ -9,6 +9,22 @@ local ok, err = pcall(function()
     for _,c in ipairs(rows) do table.insert(out,c.name) end
     assert(table.concat(out," ")==want,q.." got "..table.concat(out," "))
   end
+  check("linux journ","journalctl")
+  check("linux journalctl xe","journalctl-xe")
+  for query, expected in pairs({
+    ["linux journ"] = "-xe", ["k events"] = "-last", ["kubectl logs"] = "-latest",
+    ["linux dmesg"] = "-follow", ["docker logs"] = "-oldest", ["logql logs"] = "-latest",
+  }) do
+    local _,_,items = sheet.lookup(query,1,1,35)
+    local found = false
+    for _,item in ipairs(items) do
+      if item.label == expected then
+        found = true
+        assert(item.text:find(item.card.name,1,true), "truncated completion")
+      end
+    end
+    assert(found,query)
+  end
   check("k logs","logs-latest logs-oldest logs-follow")
   check("kubectl logs previous","logs-previous")
   check("k8s events","events-latest events-oldest events-follow")
