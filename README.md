@@ -85,6 +85,7 @@ Both layout shortcuts work directly from the editor and keep your query when swi
 
 Both layouts share a session theme. Run `:SheetTheme` to see its name. Set `theme = "fog"` in opts to keep a favorite after restart. Defaults are sage on dark backgrounds and ice on light ones. Use true color (`termguicolors`) for the full palette. Set `cards = false` to disable themes.
 
+- Softer text on black or navy — use `onyx-blue`, `onyx-mint`, `onyx-lilac`, `onyx-sand` or replace `onyx` with `glacier`. Try `:SheetTheme glacier-blue`.
 - Near-black — onyx, jade, glacier, orchid, amber, carbon
 - Muted dark — sage, fog, oat, graphite
 - Colorful dark — lavender, rose, lagoon, ember, ocean, midnight

@@ -135,7 +135,7 @@ local ok, err = pcall(function()
   key("<M-f>")
   sheet.limit(3)
   local names = require("sheet.themes").names
-  assert(#names >= 10)
+  assert(#names >= 26)
   for _,cmd in ipairs({"SheetFloat","SheetRight"}) do
     vim.cmd(cmd.." linux net")
     key("<C-Right>")
@@ -150,8 +150,10 @@ local ok, err = pcall(function()
       sheet.theme(name)
       local ns = vim.api.nvim_get_namespaces()["sheet.colors"]
       local bg = vim.api.nvim_get_hl(ns,{name="SheetCard"}).bg
-      assert(bg and not seen[bg])
-      seen[bg] = true
+      local fg = vim.api.nvim_get_hl(ns,{name="Normal"}).fg
+      local pair = tostring(bg).."/"..tostring(fg)
+      assert(bg and fg and not seen[pair])
+      seen[pair] = true
       assert(preview()==before and vim.api.nvim_get_current_line()=="linux net")
     end
     assert(not pcall(sheet.theme,"missing") and sheet.theme()==names[#names])
