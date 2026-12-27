@@ -257,3 +257,51 @@
   - unwrap
   - bytes
   - p99
+
+- name: logs
+  alias:
+  - logcli
+  include:
+  - logs-latest
+  - logs-oldest
+  - logs-follow
+
+- name: logs-ops
+  alias:
+  - logs all
+  - logs order
+  include:
+  - logs-latest
+  - logs-oldest
+  - logs-follow
+
+- name: logs-latest
+  alias:
+  - logs latest
+  - logs newest
+  - logs reverse
+  - logs desc
+  syntax: |
+    # Newest 50 first via logcli. Set LOKI_ADDR first.
+    logcli query --since=15m --limit=50 '{app="api"}'
+    # Direction belongs to the client, not LogQL.
+
+- name: logs-oldest
+  alias:
+  - logs oldest
+  - logs asc
+  - logs chronological
+  syntax: |
+    # Earliest 50 matches in the same window.
+    logcli query --since=15m --limit=50 --forward '{app="api"}'
+    # This selects a different slice if more than 50 match.
+
+- name: logs-follow
+  alias:
+  - logs follow
+  - logs live
+  - logs watch
+  syntax: |
+    # Follow live errors via logcli.
+    logcli query --tail '{app="api"} |~ "(?i)error"'
+    # Ctrl+C stops streaming.

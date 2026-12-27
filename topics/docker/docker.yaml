@@ -97,3 +97,63 @@
     docker save -o image.tar image # Save
     docker load -i image.tar      # Load
   description: Save/Load
+
+- name: logs
+  alias:
+  - log
+  include:
+  - logs-latest
+  - logs-oldest
+  - logs-follow
+
+- name: logs-ops
+  alias:
+  - logs all
+  - logs order
+  include:
+  - logs-latest
+  - logs-oldest
+  - logs-follow
+  - logs-since
+
+- name: logs-latest
+  alias:
+  - logs latest
+  - logs newest
+  - logs reverse
+  - logs desc
+  syntax: |
+    # Newest lines first. Merge stdout and stderr.
+    docker logs --timestamps --tail 50 api 2>&1 | tac
+    # Arrival order, not a timestamp sort.
+
+- name: logs-oldest
+  alias:
+  - logs oldest
+  - logs asc
+  - logs chronological
+  syntax: |
+    # Last 50 lines, oldest first per stream.
+    docker logs --timestamps --tail 50 api
+    # Omit --tail for all retained output.
+
+- name: logs-follow
+  alias:
+  - logs follow
+  - logs live
+  - logs watch
+  syntax: |
+    # Recent context, then live updates.
+    docker logs --tail 20 --timestamps -f api
+    # Follow a Compose service:
+    docker compose logs --tail 20 -f api
+
+- name: logs-since
+  alias:
+  - logs since
+  - logs window
+  - logs time
+  syntax: |
+    # Last 15 minutes, newest first.
+    docker logs --since 15m --timestamps api 2>&1 | tac
+    # Requires a logging driver that supports reading.

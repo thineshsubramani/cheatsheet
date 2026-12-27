@@ -249,7 +249,8 @@
   - logs dmesg
   syntax: |
     # Device resets, driver errors or OOM?
-    dmesg --level=warn+ | tail -n 30
+    dmesg --level=warn+ | tail -n 30 | tac
+    # Newest first. Omit tac for oldest first.
     dmesg -w
     # warn+ includes more severe levels.
     # -w follow, Ctrl-C stops. Access may
@@ -452,7 +453,8 @@
   - triage journalctl
   syntax: |
     # Service failure? Limit logs by time.
-    journalctl -u nginx -b --since '15 min ago'   -n 50 --no-pager
+    journalctl -u nginx -b --since '15 min ago' -n 50 -r --no-pager
+    # -r newest first. Omit for oldest first.
     journalctl -k -b -p warning
     # -u unit · -b boot · -n last lines
     # -k kernel · -p minimum severity
@@ -474,7 +476,8 @@
   alias:
   - logs tail
   syntax: |
-    # Follow a rotating log by name.
+    # Newest first, then a separate live view.
+    tail -n 30 /var/log/nginx/error.log | tac
     tail -n 30 -F /var/log/nginx/error.log
     # -n recent lines · -F retry after rotation
     # Ctrl-C stops following.
@@ -932,3 +935,215 @@
     # Identify the package manager.
     command -v apt dnf pacman zypper
     # Try linux packages apt or linux packages help.
+
+- name: logs-latest
+  alias:
+  - logs latest
+  - logs newest
+  - latest
+  include:
+  - journalctl-latest
+  - dmesg-latest
+  - tail-latest
+
+- name: logs-oldest
+  alias:
+  - logs oldest
+  - logs asc
+  - oldest
+  include:
+  - journalctl-oldest
+  - dmesg-oldest
+  - tail-oldest
+
+- name: logs-follow
+  alias:
+  - logs follow
+  - logs live
+  - follow
+  include:
+  - journalctl-follow
+  - dmesg-follow
+  - tail-follow
+
+- name: journalctl-ops
+  alias:
+  - journalctl all
+  - journalctl order
+  include:
+  - journalctl-latest
+  - journalctl-oldest
+  - journalctl-follow
+  - journalctl-since
+  - journalctl-boot
+  - journalctl-filter
+
+- name: journalctl-latest
+  alias:
+  - journalctl latest
+  - journalctl newest
+  - journalctl reverse
+  - journalctl desc
+  syntax: |
+    # Most recent service entry at top.
+    journalctl -u nginx -b -n 50 -r --no-pager
+    # -r reverses entries, not individual lines.
+    # -b current boot. Drop -u nginx for all units.
+
+- name: journalctl-oldest
+  alias:
+  - journalctl oldest
+  - journalctl asc
+  - journalctl chronological
+  syntax: |
+    # Last 50 service entries, oldest at top.
+    journalctl -u nginx -b -n 50 --no-pager
+    # First 50 of this boot instead:
+    journalctl -u nginx -b -n +50 --no-pager
+
+- name: journalctl-follow
+  alias:
+  - journalctl follow
+  - journalctl live
+  - journalctl watch
+  syntax: |
+    # Recent entries, then live at bottom.
+    journalctl -u nginx -n 20 -f
+    # Only new entries:
+    journalctl -u nginx -n 0 -f
+
+- name: journalctl-since
+  alias:
+  - journalctl since
+  - journalctl time
+  - journalctl window
+  syntax: |
+    # Narrow down a deployment window.
+    journalctl -u nginx --since '30 minutes ago' --until '5 minutes ago' -r --no-pager
+    # Add --utc for UTC display.
+
+- name: journalctl-boot
+  alias:
+  - journalctl boot
+  - journalctl previous
+  syntax: |
+    # Compare current and previous boots.
+    journalctl --list-boots
+    journalctl -b -1 -p warning -r -n 50 --no-pager
+    # Earlier boots require retained journals.
+
+- name: journalctl-filter
+  alias:
+  - journalctl filter
+  - journalctl grep
+  - journalctl error
+  syntax: |
+    # Newest warnings and more severe messages.
+    journalctl -u nginx -p warning -b -r -n 30 --no-pager
+    journalctl -k -b -g 'oom|killed process' -r --no-pager
+
+- name: dmesg-ops
+  alias:
+  - dmesg all
+  - dmesg order
+  include:
+  - dmesg-latest
+  - dmesg-oldest
+  - dmesg-follow
+  - dmesg-filter
+  - dmesg-since
+
+- name: dmesg-latest
+  alias:
+  - dmesg latest
+  - dmesg newest
+  - dmesg reverse
+  - dmesg desc
+  syntax: |
+    # Kernel ring buffer, newest line first.
+    dmesg --color=never | tail -n 50 | tac
+    # Access restricted? Try journalctl -k -b -r -n 50.
+
+- name: dmesg-oldest
+  alias:
+  - dmesg oldest
+  - dmesg asc
+  - dmesg chronological
+  syntax: |
+    # Latest 50 kernel lines in original order.
+    dmesg --color=never | tail -n 50
+    # Oldest retained lines:
+    dmesg --color=never | head -n 50
+
+- name: dmesg-follow
+  alias:
+  - dmesg follow
+  - dmesg live
+  - dmesg watch
+  syntax: |
+    # New kernel messages only.
+    dmesg -W
+    # Include the backlog before following:
+    dmesg -w
+    # Ctrl+C stops either stream.
+
+- name: dmesg-filter
+  alias:
+  - dmesg filter
+  - dmesg error
+  - dmesg warning
+  syntax: |
+    # Newest kernel warnings or worse.
+    dmesg --level=warn+ --color=never | tail -n 30 | tac
+    # Check for disk resets and OOM kills.
+
+- name: dmesg-since
+  alias:
+  - dmesg since
+  - dmesg time
+  syntax: |
+    # Recent kernel messages with wall time.
+    dmesg --since '15 minutes ago' --time-format iso | tac
+    # Clock conversions can drift after suspend.
+
+- name: tail-ops
+  alias:
+  - tail all
+  - tail order
+  include:
+  - tail-latest
+  - tail-oldest
+  - tail-follow
+
+- name: tail-latest
+  alias:
+  - tail latest
+  - tail newest
+  - tail reverse
+  - tail desc
+  syntax: |
+    # Latest line first in an append-only file.
+    tail -n 50 /var/log/nginx/error.log | tac
+    # Reverse a snapshot only. Multiline records split.
+
+- name: tail-oldest
+  alias:
+  - tail oldest
+  - tail asc
+  - tail chronological
+  syntax: |
+    # Oldest first within the last 50 lines.
+    tail -n 50 /var/log/nginx/error.log
+    # First 50 lines of the file:
+    head -n 50 /var/log/nginx/error.log
+
+- name: tail-follow
+  alias:
+  - tail follow
+  - tail live
+  - tail watch
+  syntax: |
+    # Keep following across rotation.
+    tail -n 20 -F /var/log/nginx/error.log
+    # New matching lines only:
+    tail -n 0 -F app.log | grep --line-buffered -i error
