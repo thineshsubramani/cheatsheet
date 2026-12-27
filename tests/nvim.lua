@@ -12,19 +12,19 @@ local ok, err = pcall(function()
   check("linux journ","journalctl")
   check("linux journalctl xe","journalctl-xe")
   for query, expected in pairs({
-    ["linux journ"] = "-xe", ["k events"] = "-last", ["kubectl logs"] = "-latest",
-    ["linux dmesg"] = "-follow", ["docker logs"] = "-oldest", ["logql logs"] = "-latest",
+    ["linux journ"]="xe", ["k events"]="last", ["kubectl logs"]="latest",
+    ["linux dmesg"]="follow", ["docker logs"]="oldest", ["logql logs"]="latest",
+    ["go map"]="get", ["git"]="clone", ["linux net"]="ip",
   }) do
     local _,_,items = sheet.lookup(query,1,1,35)
     local found = false
     for _,item in ipairs(items) do
-      if item.label == expected then
-        found = true
-        assert(item.text:find(item.card.name,1,true), "truncated completion")
-      end
+      if item.label == expected then found = true end
     end
     assert(found,query)
   end
+  local _,_,root = sheet.lookup("kubectl",1,1,35)
+  assert(#root==9 and root[5].text=="kubectl logs " and root[6].label=="events")
   check("k logs","logs-latest logs-oldest logs-follow")
   check("kubectl logs previous","logs-previous")
   check("k8s events","events-latest events-oldest events-follow")

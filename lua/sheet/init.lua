@@ -13,7 +13,50 @@ local function topic(name)
   local t = { rows = read(name), keys = {} }
   for _, c in ipairs(t.rows) do
     t.keys[c.name:lower()] = c
+    if c.name:find("%s") then
+      for _,alias in ipairs(c.alias or {}) do
+        if not alias:find("%s") then c.short_key = alias; break end
+      end
+    end
     for _, alias in ipairs(c.alias or {}) do t.keys[alias:lower()] = c end
+  end
+  -- Build one menu per topic from registered keys, never from snippet text.
+  t.roots, t.children, t.labels = {}, {}, {}
+  local nested, owner = {}, {}
+  for _,c in ipairs(t.rows) do
+    local tool,verb = c.name:match("^([^-]+)%-(.+)$")
+    if tool and manifest[tool] == name then t.labels[c] = verb end
+    local parent = c.name:match("^(.+)%-ops$")
+    if parent and t.keys[parent] and c.include then
+      nested[c] = true
+      local list = {}
+      for _,member in ipairs(c.include) do
+        local child = t.keys[member]
+        local suffix = child.name:match("^[^-]+%-(.+)$")
+        if suffix then
+          list[#list+1] = {name=suffix,original=child}
+          nested[child],owner[child] = true,t.keys[parent]
+        end
+      end
+      t.children[t.keys[parent]] = list
+    end
+  end
+  -- Other two-word operations use their existing aliases (e.g. linux net ip).
+  for _,c in ipairs(t.rows) do
+    local added = {}
+    for _,alias in ipairs(c.alias or {}) do
+      local key,verb = alias:match("^(%S+) (%S+)$")
+      local parent = t.keys[key]
+      if parent and parent ~= c and not added[parent] and not t.keys[parent.name.."-ops"] then
+        local list = (owner[c] and t.children[owner[c]]) or t.children[parent] or {}
+        if not owner[c] then list[#list+1] = {name=verb,original=c} end
+        t.children[parent],added[parent] = list,true
+        if c.name == key.."-"..verb then nested[c] = true end
+      end
+    end
+  end
+  for _,c in ipairs(t.rows) do
+    if not nested[c] then t.roots[#t.roots+1] = c end
   end
   cache[name] = t
   return t
@@ -172,32 +215,12 @@ function M.lookup(query, selection, page, width)
   end
   local name = manifest[lang]
   local choices = {}
-  local function suggest(rows, q, prefix, keys)
+  local function suggest(rows, q, prefix, catalog)
     for _,hit in ipairs(rank(rows,q,limit)) do
       local c = hit.card
-      local label = c.name
-      if keys and q ~= "" then
-        -- Keep the command once. Both "kubectl-events" and "events-last"
-        -- share the same "events" stem, even though the first is an alias.
-        local group = keys[c.name.."-ops"]
-        local first = group and group.include and group.include[1]
-        local stem = first and first:match("^([^-]+)%-")
-        if stem and keys[stem] == c and vim.startswith(stem,q) then
-          label = stem
-        else
-          local base, suffix = c.name:match("^([^-]+)(%-.+)$")
-          if c.name:match("%-ops$") then
-            local parent = keys[c.name:sub(1,-5)]
-            if parent and c.include then
-              base, suffix = c.include[1]:match("^([^-]+)%-"), "-all"
-            end
-          end
-          if base and keys[base] and #q >= 2 and (vim.startswith(base,q) or vim.startswith(q,base.."-")) then
-            label = suffix
-          end
-        end
-      end
-      choices[#choices+1] = { label=label, text=prefix..c.name.." ", card=c }
+      local label = catalog and catalog.labels[c] or c.short_key or c.name
+      local key = catalog and catalog.keys[label] == c and label or c.name
+      choices[#choices+1] = {label=label,text=prefix..key.." ",card=c.original or c}
     end
   end
   if lang == "compare" or lang == "cmp" then return compare(rest,page,suggest,choices) end
@@ -229,6 +252,11 @@ function M.lookup(query, selection, page, width)
     local hint = #tools > 0 and ("Tools · "..table.concat(tools,"  ").."\n") or ""
     return {},hint..table.concat(keys,"   "),choices
   end
+  local full = t.keys[rest:gsub("%s+$","")]
+  if full and full.short_key then
+    add(full)
+    return paginate(hits,page,choices,missing)
+  end
   local words = {}
   for pos,key in rest:gmatch("()([^,%s]+)") do
     words[#words+1] = {pos=pos,key=key}
@@ -244,16 +272,16 @@ function M.lookup(query, selection, page, width)
   end
   local function operations(k,fragment,start)
     local base = t.keys[k]
-    local group = base and t.keys[base.name.."-ops"]
-    if not group then return end
-    local ops = {}
-    for _,member in ipairs(group.include) do
-      local c = t.keys[member]
-      local suffix = c.name:match("^[^-]+%-(.+)$")
-      if suffix then ops[#ops+1] = {name=suffix,original=c} end
-    end
+    local ops = t.children[base]
+    if not ops then return end
+    local offset = #choices
     suggest(ops,fragment,start)
-    for _,candidate in ipairs(choices) do candidate.card = candidate.card.original end
+    for j=offset+1,#choices do
+      local choice = choices[j]
+      if t.keys[k.." "..choice.label] ~= choice.card then
+        choice.text = start:gsub("[^,%s]+%s+$","")..choice.card.name.." "
+      end
+    end
   end
   local i = 1
   while i <= #words do
@@ -268,12 +296,26 @@ function M.lookup(query, selection, page, width)
     elseif pair and i+1 == #words and not rest:match("[,%s]$") and
       (not t.keys[nextword.key] or #nextword.key == 1) then
       operations(k,nextword.key,prefix(i+1))
-      if preview() then i = i+2 else add(t.keys[k]); i = i+1 end
+      if preview() then i = i+2 else
+        if t.keys[k] then add(t.keys[k]) else missing[#missing+1] = k end
+        i = i+1
+      end
     else
       local exact = t.keys[k]
       if i == #words and not rest:match("[,%s]$") then
-        suggest(t.rows,k,prefix(i),t.keys)
-        if not preview() then missing[#missing+1] = k end
+        if exact and t.children[exact] then
+          operations(k,"",prefix(i)..k.." ")
+          if (selection or 1) == 1 or not preview() then add(exact) end
+        else
+          suggest(t.rows,k,prefix(i),t)
+          local first = choices[1]
+          if first and #k >= 2 and t.children[first.card] and vim.startswith(first.label,k) then
+            choices = {first}
+            operations(first.label,"",first.text)
+            while #choices > limit do table.remove(choices) end
+          end
+          if not preview() then missing[#missing+1] = k end
+        end
       elseif exact then add(exact)
       else missing[#missing+1] = k end
       i = i+1
@@ -284,7 +326,7 @@ function M.lookup(query, selection, page, width)
     if #words > 0 and not rest:match(",%s*$") then
       operations(words[#words].key,"",start)
     end
-    if #choices == 0 then suggest(t.rows,"",start) end
+    if #choices == 0 then suggest(t.roots,"",start,t) end
   end
   return paginate(hits,page,choices,missing)
 end
@@ -418,37 +460,44 @@ end
 -- Screen cells determine padding, but highlights use byte offsets.
 local function grid(choices,selected,width)
   local lines,marks = {},{}
-  local cols = math.max(1,math.ceil(#choices/rows_per_column))
-  -- Give unused space from short columns to longer command names.
-  local widths, total = {}, 0
-  for i,item in ipairs(choices) do
-    local col = math.ceil(i/rows_per_column)
-    local need = vim.fn.strdisplaywidth(item.label)+3
-    widths[col] = math.max(widths[col] or 0, need)
+  -- Pack complete columns and move the visible range with the selection.
+  -- Long labels cost a column instead of turning into identical prefixes.
+  local widths, first, last, used = {}, 1, 0, 0
+  local markerWidth = vim.fn.strdisplaywidth("›")
+  for start=1,#choices,rows_per_column do
+    local stop = math.min(#choices,start+rows_per_column-1)
+    local need = 0
+    for j=start,stop do
+      need = math.max(need,vim.fn.strdisplaywidth(choices[j].label)+markerWidth+1)
+    end
+    if used+need > width and used > 0 then
+      if selected < start then break end
+      widths,first,used = {},start,0
+    end
+    widths[#widths+1] = math.min(need,width)
+    used,last = used+math.min(need,width),stop
   end
-  for _,need in ipairs(widths) do total = total + need end
-  for col,need in ipairs(widths) do
-    widths[col] = total <= width and (need + math.floor((width-total)/cols)) or math.floor(width/cols)
-  end
-  for i,item in ipairs(choices) do
-    local row = (i-1)%rows_per_column+1
+  for i=first,last do
+    local item = choices[i]
+    local row = (i-first)%rows_per_column+1
     local prefix = lines[row] or ""
-    local cell = widths[math.ceil(i/rows_per_column)]
-    local marker = i == selected and "› " or "  "
+    local cell = widths[math.floor((i-first)/rows_per_column)+1]+math.floor((width-used)/#widths)
+    local marker = i == selected and "›" or string.rep(" ",markerWidth)
     local label = item.label
-    local room = cell-vim.fn.strdisplaywidth(marker)-1
+    local room = cell-markerWidth-1
     if room > 0 then
       if vim.fn.strdisplaywidth(label) > room then
-        local n = room-1
-        label = vim.fn.strcharpart(item.label,0,n).."…"
-        while n > 0 and vim.fn.strdisplaywidth(label) > room do
-          n = n-1
-          label = vim.fn.strcharpart(item.label,0,n).."…"
-        end
+        local tail = math.floor(room/2)
+        local head = room-tail-1
+        local len = vim.fn.strchars(label)
+        repeat
+          label = vim.fn.strcharpart(item.label,0,head).."…"..vim.fn.strcharpart(item.label,len-tail)
+          if head > tail then head = head-1 else tail = tail-1 end
+        until vim.fn.strdisplaywidth(label) <= room or tail < 0
       end
       local text = marker..label
-      marks[i] = {row-1,#prefix,#prefix+#text}
-      local pad = i+rows_per_column <= #choices and cell-vim.fn.strdisplaywidth(text) or 0
+      marks[#marks+1] = {row-1,#prefix,#prefix+#text,i}
+      local pad = i+rows_per_column <= last and cell-vim.fn.strdisplaywidth(text) or 0
       lines[row] = prefix..text..string.rep(" ",pad)
     end
   end
@@ -546,8 +595,8 @@ local function open(query)
     vim.bo[s.output].modifiable = false
     colorize(s,q)
     api.nvim_buf_clear_namespace(s.output,ns,0,-1)
-    for i,mark in ipairs(marks) do
-      api.nvim_buf_add_highlight(s.output,ns,i == s.selected and (styled and "SheetSelected" or "PmenuSel") or (styled and "SheetHint" or "Comment"),mark[1],mark[2],mark[3])
+    for _,mark in ipairs(marks) do
+      api.nvim_buf_add_highlight(s.output,ns,mark[4] == s.selected and (styled and "SheetSelected" or "PmenuSel") or (styled and "SheetHint" or "Comment"),mark[1],mark[2],mark[3])
     end
     if styled then
       decorate(s.output,lines,heads)

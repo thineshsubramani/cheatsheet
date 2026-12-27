@@ -95,7 +95,7 @@ Theme changes only update Sheet window highlights. The query, page and syntax to
 
 ### Page size and Linux diagnostics
 
-Set `max_cards = 3` in opts for the startup default. Use `:SheetLimit 5` to change it for this session, or `:SheetLimit` to check it. Ctrl+Right and Ctrl+Left in the prompt cycle through pages. A new query starts on page one. Suggestions fill up to three rows, down each column. A 35-column sidebar fits nine short suggestions. Use `:SheetSuggestions 5` to cap the count, `:SheetSuggestions fill` to use available space, or `:SheetSuggestions` to check. Set `suggestions = 5` in opts to persist a cap. Tab inserts the complete label even when the display is shortened. The CLI prints complete groups.
+Set `max_cards = 3` in opts for the startup default. Use `:SheetLimit 5` to change it for this session, or `:SheetLimit` to check it. Ctrl+Right and Ctrl+Left in the prompt cycle through pages. A new query starts on page one. Suggestions fill up to three rows, down each column. A 35-column sidebar fits nine short suggestions. Use `:SheetSuggestions 5` to cap the count, `:SheetSuggestions fill` to use available space, or `:SheetSuggestions` to check. Set `suggestions = 5` in opts to persist a cap. Start with a topic for commands, then choose one for its operations. Try `kubectl` → `logs` → `previous` or `go` → `map` → `get`. Long columns move into view as you navigate. Tab inserts the complete key. The CLI prints complete groups.
 
 Use `sheet linux index` in a shell or `:Sheet linux index` in Neovim. Follow with a group or command. Each diagnostic card explains the symptom, flags and what to check. Group members can be requested directly, e.g. `linux net curl` or `linux curl`.
 
