@@ -12,6 +12,7 @@ local function topic(name)
   if cache[name] then return cache[name] end
   local t = { rows = read(name), keys = {} }
   for _, c in ipairs(t.rows) do
+    c.topic = name
     t.keys[c.name:lower()] = c
     if c.name:find("%s") then
       for _,alias in ipairs(c.alias or {}) do
@@ -199,7 +200,7 @@ local function compare(rest, page, suggest, choices)
     local c = t.keys[key]
     for _,member in ipairs(c.include or {c.name}) do
       local item = t.keys[member]
-      hits[#hits+1] = {name=label.." / "..item.name,syntax=item.syntax,comparison=true}
+      hits[#hits+1] = {name=label.." / "..item.name,syntax=item.syntax,comparison=true,topic=item.topic}
     end
   end
   side(x,a)

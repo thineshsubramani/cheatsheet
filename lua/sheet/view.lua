@@ -3,7 +3,9 @@ local M = {}
 local cells = vim.fn.strdisplaywidth
 
 -- Keep comment markers visible. Skip quoted strings, URLs and shell expansions.
-local function annotation(line)
+local slash = {golang=true,rust=true,c=true,cpp=true,javascript=true,nodejs=true,
+  terraform=true,alloy=true,bevy=true,wgpu=true,tokio=true,mongodb=true}
+local function annotation(line,topic)
   local quote, escaped
   for i=1,#line do
     local ch = line:sub(i,i)
@@ -13,7 +15,8 @@ local function annotation(line)
       if ch == quote then quote = nil end
     elseif ch == '"' or ch == "'" or ch == "`" then quote = ch
     elseif i == 1 or line:sub(i-1,i-1):match("%s") then
-      if line:find("^#%s",i) or line:find("^//%s",i) or line:find("^%-%-%s",i) then
+      if line:find("^#%s",i) or (slash[topic] and line:find("^//%s",i))
+        or ((topic == "postgres" or topic == "sheet") and line:find("^%-%-%s",i)) then
         return i
       end
     end
@@ -23,11 +26,11 @@ end
 local function body(card, width)
   local rows = {}
   for _,line in ipairs(vim.split(card.syntax:gsub("\n+$",""),"\n")) do
-    local at = annotation(line)
+    local at = annotation(line,card.topic)
     if at then
       local code = line:sub(1,at-1):gsub("%s+$","")
       if code ~= "" then rows[#rows+1] = {code} end
-      rows[#rows+1] = {line:sub(at),true}
+      rows[#rows+1] = {code == "" and line or line:sub(at),true}
     else
       rows[#rows+1] = {line}
     end
