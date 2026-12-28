@@ -63,7 +63,9 @@ local function topic(name)
 end
 
 local themes = require("sheet.themes")
-local config = { theme = vim.o.background == "light" and "ice" or "sage", layout = "float", side = "right", width = 48, blend = 16, color = true, cards = true, max_cards = 3, suggestions = "fill" }
+local view = require("sheet.view")
+local saved
+local config = { quiet = false, theme = vim.o.background == "light" and "ice" or "sage", layout = "float", side = "right", width = 48, blend = 16, color = true, cards = true, max_cards = 3, suggestions = "fill" }
 function M.setup(opts)
   local next_config = vim.tbl_extend("force", config, opts or {})
   local n = next_config.max_cards
@@ -167,9 +169,9 @@ local function paginate(hits,page,choices,missing)
   local first = (current-1)*size
   local visible = {}
   for j=first+1,math.min(first+size,#hits) do visible[#visible+1] = hits[j] end
-  local note = pages > 1 and ("  %d/%d   ·   Ctrl ← / →"):format(current,pages) or ""
+  local note = pages > 1 and ("  %d/%d"):format(current,pages) or ""
   if #missing > 0 then note = note.."  Unknown: "..table.concat(missing,", ") end
-  return visible,note,choices,current
+  return visible,note,choices,current,pages
 end
 
 -- Compare shared keys without copying snippets into a second catalog.
@@ -220,7 +222,7 @@ function M.lookup(query, selection, page, width)
       local c = hit.card
       local label = catalog and catalog.labels[c] or c.short_key or c.name
       local key = catalog and catalog.keys[label] == c and label or c.name
-      choices[#choices+1] = {label=label,text=prefix..key.." ",card=c.original or c}
+      choices[#choices+1] = {label=label,match=q,text=prefix..key.." ",card=c.original or c}
     end
   end
   if lang == "compare" or lang == "cmp" then return compare(rest,page,suggest,choices) end
@@ -343,6 +345,7 @@ function M.theme(name)
   if name and name ~= "" then
     config.theme = themes.resolve(name)
     palette()
+    if active then active.chrome() end
   end
   return config.theme
 end
@@ -359,9 +362,9 @@ local function decorate(buf,lines,heads)
       line_hl_group="SheetHeading",priority=150,
     })
     api.nvim_buf_add_highlight(buf,ns,"SheetNumber",row,0,5)
-    api.nvim_buf_set_extmark(buf,ns,row+1,0,{
+    if stop > row+1 then api.nvim_buf_set_extmark(buf,ns,row+1,0,{
       end_row=stop,end_col=0,hl_group="SheetCard",hl_eol=true,priority=50,
-    })
+    }) end
   end
 end
 
@@ -370,6 +373,9 @@ local function style(w, prompt, floating)
   opt.number, opt.relativenumber, opt.signcolumn = false,false,"no"
   opt.wrap, opt.foldcolumn, opt.cursorline = not prompt,"0",false
   opt.spell, opt.list, opt.colorcolumn = false,false,""
+  if not prompt then
+    opt.linebreak, opt.breakindent, opt.breakindentopt = true,true,"shift:2,min:8"
+  end
   if floating then
     opt.winblend = config.blend
   else
@@ -410,6 +416,10 @@ local function close()
   if not s then return end
   active = nil
   if api.nvim_buf_is_valid(s.input) then last = api.nvim_buf_get_lines(s.input,0,1,false)[1] or "" end
+  if api.nvim_win_is_valid(s.results) then
+    saved = {selected=s.selected,page=s.page,focus=s.focus,
+      view=api.nvim_win_call(s.results,vim.fn.winsaveview)}
+  end
   local here = api.nvim_get_current_win()
   if here == s.prompt then vim.cmd("stopinsert") end
   if (here == s.prompt or here == s.results) and api.nvim_win_is_valid(s.origin) then
@@ -496,7 +506,9 @@ local function grid(choices,selected,width)
         until vim.fn.strdisplaywidth(label) <= room or tail < 0
       end
       local text = marker..label
-      marks[#marks+1] = {row-1,#prefix,#prefix+#text,i}
+      local hit = item.match ~= "" and label:lower():find(item.match,1,true)
+      marks[#marks+1] = {row-1,#prefix,#prefix+#text,i,
+        hit and #prefix+#marker+hit-1, #item.match}
       local pad = i+rows_per_column <= last and cell-vim.fn.strdisplaywidth(text) or 0
       lines[row] = prefix..text..string.rep(" ",pad)
     end
@@ -523,8 +535,7 @@ local function open(query)
       s.prompt = api.nvim_get_current_win()
       api.nvim_win_set_buf(s.prompt,s.input)
       vim.wo[s.prompt].winfixheight = true
-      vim.wo[s.prompt].statusline = " SHEET   Tab complete   Alt-M float"
-      vim.wo[s.results].statusline = " Alt-T theme  Alt-C color  Esc edit"
+
     end)
     -- Splitting the prompt or restoring other windows can redistribute the columns.
     -- Resize the shared column after both splits exist, before locking their width.
@@ -533,15 +544,15 @@ local function open(query)
     end
   else
     local top = math.max(0,math.floor((vim.o.lines-height-6)/2))
-    local function float(b,row,h,title,enter)
+    local function float(b,row,h,enter)
       return api.nvim_open_win(b,enter,{
         relative="editor",row=row,col=math.floor((vim.o.columns-width-2)/2),
-        width=width,height=h,style="minimal",border="rounded",focusable=enter,
-        title=title:sub(1,width-2),title_pos="left"
+        width=width,height=h,style="minimal",focusable=enter,
+        border=enter and {"╭","─","╮","│","","","","│"} or {"├","─","┤","│","╯","─","╰","│"}
       })
     end
-    s.results = float(s.output,top+3,height," Preview   Alt-T theme   Ctrl-D/B scroll   Alt-F dock ",false)
-    s.prompt = float(s.input,top,1," Sheet   Tab complete   Alt-M close ",true)
+    s.results = float(s.output,top+2,height,false)
+    s.prompt = float(s.input,top,1,true)
   end
   style(s.results,false,not dock)
   style(s.prompt,true,not dock)
@@ -551,42 +562,56 @@ local function open(query)
   api.nvim_create_autocmd("BufWipeout",{buffer=s.input,once=true,callback=function()
     pcall(api.nvim_del_autocmd,refresh)
   end})
+  local function chrome()
+    local quiet = config.quiet
+    if dock then
+      vim.wo[s.prompt].statusline = quiet and " Sheet" or " Sheet    Tab complete   Alt-M ↗"
+      vim.wo[s.results].statusline = quiet and " " or " Alt-Z focus  Alt-Q quiet  Esc"
+    else
+      api.nvim_win_set_config(s.prompt,{title=" Sheet · "..config.theme.." "})
+      local hint = " Tab complete   Alt-Z focus   Alt-Q quiet   Alt-F dock   Esc close "
+      api.nvim_win_set_config(s.results,{title=quiet and "" or hint:sub(1,width-2)})
+    end
+  end
+  s.chrome = chrome
+  chrome()
   local function render()
     if active ~= s then return end
     local q = api.nvim_buf_get_lines(s.input,0,1,false)[1] or ""
-    if q ~= s.query then s.selected = 1; s.query = q; s.page = 1 end
+    if q ~= s.query then s.selected,s.query,s.page,s.focus = 1,q,1,nil end
     local width = api.nvim_win_get_width(s.results)
-    if s.width ~= width then s.width = width; s.selected = 1 end
-    local ok,cards,note,choices,current = pcall(M.lookup,q,s.selected,s.page,width)
+    s.width = width
+    -- Keep a selected item reachable when docking a wide list on a narrow screen.
+    local lookupWidth = math.max(width,math.ceil(s.selected/rows_per_column)*11)
+    local ok,cards,note,choices,current = pcall(M.lookup,q,s.selected,s.page,lookupWidth)
     s.page = current or 1
     if not ok then note,cards,choices = tostring(cards),{},{} end
+    if s.selected > #choices then s.selected = 1 end
+    s.count = #cards
+    if s.focus and s.focus > s.count then s.focus = nil end
     s.choices = choices
     local lines,marks = grid(choices,s.selected,width)
     local heads,hints = {},{}
     local styled = config.cards
-    if note ~= "" then
-      if note:find("\n",1,true) then
-        vim.list_extend(lines,vim.split(note,"\n",{plain=true}))
-      else
-        lines[#lines+1] = note
-      end
+    local header = styled and (#cards > 0 or #choices > 0)
+    if header then
+      local path = (q:match("^%s*([^,%s]+)") or ""):upper()
+      local second = q:match("^%s*%S+%s+([^,%s]+)")
+      if second and #choices > 0 and choices[1].match == "" then path = path.." / "..second end
+      if s.focus then path = path.."  ·  "..s.focus.."/"..s.count end
+      table.insert(lines,1,"  "..path..(note ~= "" and "   "..note or ""))
+      for _,mark in ipairs(marks) do mark[1] = mark[1]+1 end
+    elseif note ~= "" then
+      vim.list_extend(lines,vim.split(note,"\n",{plain=true}))
     end
-    local linux = manifest and manifest[q:lower():match("^%s*(%S+)")] == "linux"
-    for i,c in ipairs(cards) do
-      if #lines > 0 then lines[#lines+1] = "" end
-      heads[#heads+1] = #lines
-      if styled then
-        local suffix = c.comparison and "" or ("    ·    "..(q:match("%S+") or ""):upper())
-        lines[#lines+1] = ("  %02d   %s%s"):format((s.page-1)*config.max_cards+i,c.name,suffix)
-        for _,line in ipairs(vim.split(c.syntax:gsub("\n+$",""),"\n")) do
-          if linux and line:match("^# ") then
-            hints[#hints+1] = #lines
-            line = line:sub(3)
-          end
-          lines[#lines+1] = "  "..line
-        end
-      else
-        lines[#lines+1] = ("  %d  /  %s"):format(i,c.name)
+    local base = (s.page-1)*config.max_cards
+    if styled then
+      heads,hints = view.cards(lines,cards,width,base,s.focus)
+    else
+      for i,c in ipairs(cards) do
+        if #lines > 0 then lines[#lines+1] = "" end
+        heads[#heads+1] = #lines
+        lines[#lines+1] = ("  %d  /  %s"):format(base+i,c.name)
         vim.list_extend(lines,vim.split(c.syntax:gsub("\n+$",""),"\n"))
       end
     end
@@ -595,20 +620,28 @@ local function open(query)
     vim.bo[s.output].modifiable = false
     colorize(s,q)
     api.nvim_buf_clear_namespace(s.output,ns,0,-1)
+    if header then api.nvim_buf_add_highlight(s.output,ns,"SheetHint",0,0,-1) end
     for _,mark in ipairs(marks) do
+      if mark[5] then
+        api.nvim_buf_set_extmark(s.output,ns,mark[1],mark[5],{
+          end_col=mark[5]+mark[6],hl_group=styled and "SheetMatch" or "Special",priority=170,hl_mode="combine"})
+      end
       api.nvim_buf_add_highlight(s.output,ns,mark[4] == s.selected and (styled and "SheetSelected" or "PmenuSel") or (styled and "SheetHint" or "Comment"),mark[1],mark[2],mark[3])
     end
     if styled then
       decorate(s.output,lines,heads)
-      for _,row in ipairs(hints) do
-        api.nvim_buf_set_extmark(s.output,ns,row,0,{
-          end_col=#lines[row+1],hl_group="SheetHint",priority=160,
+      for _,hint in ipairs(hints) do
+        api.nvim_buf_set_extmark(s.output,ns,hint[1],hint[2],{
+          end_col=hint[3],hl_group="SheetHint",priority=160,
         })
       end
     else
       for _,row in ipairs(heads) do api.nvim_buf_add_highlight(s.output,ns,"Title",row,0,-1) end
     end
-    api.nvim_win_set_cursor(s.results,{1,0})
+    local line = s.focus and heads[s.focus] or 0
+    api.nvim_win_call(s.results,function()
+      vim.fn.winrestview({lnum=line+1,col=0,topline=line+1,skipcol=0})
+    end)
   end
   s.render = render
   if dock and vim.fn.exists("##WinResized") == 1 then
@@ -637,6 +670,13 @@ local function open(query)
   for _,key in ipairs({"<C-g>","<C-c>"}) do bind(key,close) end
   bind("<M-m>",function() M.toggle_layout("float") end)
   bind("<M-f>",function() M.toggle_layout("sidebar") end)
+  bind("<M-z>",function()
+    if not config.cards or s.count == 0 then return end
+    s.focus = (s.focus or 0)+1
+    if s.focus > s.count then s.focus = nil end
+    render()
+  end)
+  bind("<M-q>",function() config.quiet = not config.quiet; chrome() end)
   bind("<M-c>",M.color)
   bind("<M-t>",function() cycle(1) end)
   bind("<M-y>",function() cycle(-1) end)
@@ -659,7 +699,9 @@ local function open(query)
   for key,cmd in pairs({["<C-d>"]="normal! \004",["<C-b>"]="normal! \021",["<PageUp>"]="normal! \021",["<PageDown>"]="normal! \004"}) do
     bind(key,function() api.nvim_win_call(s.results,function() vim.cmd(cmd) end) end)
   end
-  api.nvim_create_autocmd({"TextChangedI","TextChanged","TextChangedP"},{buffer=s.input,callback=render})
+  api.nvim_create_autocmd({"TextChangedI","TextChanged","TextChangedP"},{buffer=s.input,callback=function()
+    if api.nvim_buf_get_lines(s.input,0,1,false)[1] ~= s.query then render() end
+  end})
   if not dock then
     api.nvim_create_autocmd("WinLeave",{buffer=s.input,callback=function()
       vim.schedule(function() if active == s and api.nvim_get_current_win() ~= s.prompt then close() end end)
@@ -676,7 +718,14 @@ local function open(query)
       vim.schedule(function() if active == s then close() end end)
     end})
   end
+  local restore = (not query or query == "") and saved
+  if restore then
+    s.query,s.selected,s.page,s.focus = last,restore.selected,restore.page,restore.focus
+  end
   replace(query and query ~= "" and query or last)
+  if restore then
+    api.nvim_win_call(s.results,function() vim.fn.winrestview(restore.view) end)
+  end
   vim.cmd("startinsert!")
 end
 

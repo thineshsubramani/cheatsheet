@@ -64,6 +64,8 @@ For native packages, clone into ~/.local/share/nvim/site/pack/local/start/cheats
 | --- | --- |
 | Alt-F | Toggle the sidebar or dock the current float |
 | Alt-M | Toggle the float or undock the current sidebar |
+| Alt-Z in search | Focus one card at a time, then show all cards again |
+| Alt-Q in search | Hide or restore shortcut hints. Set `quiet = true` for startup |
 | Alt-T / Alt-Y in search | Next / previous theme |
 | :SheetTheme fog | Apply a theme to both layouts. Use Tab to complete names |
 | Alt-C in search or :SheetColor | Toggle syntax colors for this session |
@@ -79,7 +81,7 @@ Open Sheet with an empty search or type `help` for all topics and aliases. Scrol
 
 Set layout to "sidebar" for a dock on startup. Width is capped at 46% of the editor. Floating windows use Neovim winblend (0 opaque, 100 fully blended). A real split cannot blend with editor text. Use cards = false for a transparent split. See [AGENTS.md](AGENTS.md) for authoring rules.
 
-Both layout shortcuts work directly from the editor and keep your query when switching. Color mode uses the syntax files available on your Neovim runtime path and your active theme. Enable syntax with `:syntax enable` if your configuration disables it. Missing syntax files leave plain snippet text. Set `color = false` to start without highlighting.
+Both layout shortcuts work directly from the editor and keep the query, selected suggestion, page, focused card and scroll position when switching. An explicit new query starts fresh. The preview shows the topic once, highlights matches and puts trailing comments below code. A two-card comparison like `cmp go rust struct` uses parallel columns from 80 cells when both titles fit. Narrow views stack them. Color mode uses the syntax files available on your Neovim runtime path and your active theme. Enable syntax with `:syntax enable` if your configuration disables it. Missing syntax files leave plain snippet text. Set `color = false` to start without highlighting.
 
 ### Sidebar appearance
 
