@@ -610,15 +610,6 @@
     t.join().unwrap();
     assert_eq!(*hits.lock().unwrap(), 1);
 
-- name: socket-tcp
-  alias:
-  - socket tcp
-  syntax: |
-    use std::{net::TcpStream, time::Duration};
-    let addr = "127.0.0.1:8080".parse()?;
-    let stream = TcpStream::connect_timeout(&addr, Duration::from_secs(2))?;
-    stream.set_read_timeout(Some(Duration::from_secs(3)))?;
-
 - name: buffer
   alias: []
   syntax: |
@@ -668,6 +659,7 @@
   - file-write
   - json-encode
   - json-decode
+  - http-get
 
 - name: l4
   alias:
@@ -747,3 +739,777 @@
     impl Host {
         fn label(&self) -> &str { &self.name }
     }
+
+- name: 2d
+  alias: ["matrix", "grid", "2d-array", "array2d", "arr2d", "2d array", "2darr", "2d-slice", "matrix2d"]
+  include: ["2d-fixed", "2d-dynamic", "2d-flat", "2d-iter", "2d-neighbors", "2d-transpose"]
+
+- name: 2d-fixed
+  alias: ["2d fixed", "arr 2d", "array 2d", "2d arr", "matrix fixed", "grid fixed", "fixed 2d"]
+  syntax: |-
+    let mut a = [[1_i32, 2, 3], [4, 5, 6]];
+    a[1][2] = 9;
+    let (rows, cols) = (a.len(), a[0].len());
+    // Zeroed alternative
+    let zeros = [[0_i32; 3]; 2];
+
+- name: 2d-dynamic
+  alias: ["2d dynamic", "slc 2d", "slice 2d", "2d slc", "2d vec", "vec 2d", "2d make", "2d init", "matrix dynamic", "grid new", "2dslice", "2d slice", "2d vector", "2d alloc", "matrix new"]
+  syntax: |-
+    // Vec<Vec<i32>> owns independent rows.
+    let (rows, cols) = (3, 4);
+    let mut grid = vec![vec![0_i32; cols]; rows];
+    grid[1][2] = 7;
+    grid[0].push(8); // now ragged
+
+- name: 2d-flat
+  alias: ["2d flat", "2d index", "matrix flat", "grid flat"]
+  syntax: |-
+    let (rows, cols) = (3_usize, 4_usize);
+    let len = rows.checked_mul(cols).ok_or("size overflow")?;
+    let mut data = vec![0_i32; len];
+    let (r, c) = (1, 2);
+    data[r * cols + c] = 7;
+    let row = &data[r * cols..(r + 1) * cols];
+    // chunks_exact(cols) iterates rows for cols > 0.
+
+- name: 2d-iter
+  alias: ["2d iter", "2d for", "2d loop", "grid iter", "matrix iter"]
+  syntax: |-
+    for (r, row) in grid.iter_mut().enumerate() {
+        for (c, value) in row.iter_mut().enumerate() {
+            println!("{r} {c} {value}");
+            *value = 0;
+        }
+    }
+
+- name: 2d-neighbors
+  alias: ["2d neighbors", "2d dirs", "2d bfs", "grid neighbors", "matrix neighbors"]
+  syntax: |-
+    // r and c are usize. No underflow at the edges.
+    for (dr, dc) in [(-1,0), (1,0), (0,-1), (0,1)] {
+        let Some(y) = r.checked_add_signed(dr) else { continue };
+        let Some(x) = c.checked_add_signed(dc) else { continue };
+        if let Some(v) = grid.get(y).and_then(|row| row.get(x)) {
+            visit(y, x, v);
+        }
+    }
+
+- name: 2d-transpose
+  alias: ["2d transpose", "transpose", "matrix transpose", "grid transpose"]
+  syntax: |-
+    // Rectangular input. Reject ragged rows before indexing.
+    fn transpose(a: &[Vec<i32>]) -> Vec<Vec<i32>> {
+        let cols = a.first().map_or(0, Vec::len);
+        assert!(a.iter().all(|row| row.len() == cols));
+        (0..cols).map(|c| a.iter().map(|r| r[c]).collect()).collect()
+    }
+
+- name: net
+  alias: ["network", "networking"]
+  include: ["net-dns", "net-addr", "net-cidr", "net-tls"]
+
+- name: net-dns
+  alias: ["net dns", "dns", "net resolve", "network dns"]
+  syntax: |-
+    // std. Blocking resolution can yield IPv4 and IPv6.
+    use std::net::ToSocketAddrs;
+    for addr in ("localhost", 8080).to_socket_addrs()? {
+        println!("{}", addr.ip());
+    }
+
+- name: net-addr
+  alias: ["net addr", "ip", "addr", "net ip", "net parse", "network addr"]
+  syntax: |-
+    use std::net::{IpAddr, SocketAddr};
+    let ip: IpAddr = "::1".parse()?;
+    let addr = SocketAddr::new(ip, 8080);
+    let other: SocketAddr = "[::1]:8080".parse()?;
+    assert_eq!(addr, other);
+
+- name: net-cidr
+  alias: ["net cidr", "cidr", "network cidr"]
+  syntax: |-
+    // std IPv4 /16. Compare the high 16 bits.
+    use std::net::Ipv4Addr;
+    let ip: Ipv4Addr = "10.20.8.7".parse()?;
+    let base = Ipv4Addr::new(10, 20, 0, 0);
+    let mask = u32::MAX << 16;
+    let inside = (u32::from(ip) & mask) == (u32::from(base) & mask);
+
+- name: socket
+  alias: ["sockets", "sock", "net socket"]
+  include: ["socket-tcp", "socket-udp", "socket-unix", "socket-pair"]
+
+- name: tcp
+  alias: ["net tcp"]
+  include: ["socket-tcp", "tcp-listen", "tcp-timeout", "tcp-read", "tcp-write", "tcp-frame", "tcp-nodelay", "tcp-close", "tcp-keepalive"]
+
+- name: socket-tcp
+  alias: ["socket tcp", "sockets tcp", "tcp connect", "tcp dial", "tcp client", "socket connect", "net dial"]
+  syntax: |-
+    use std::{net::TcpStream, time::Duration};
+    let addr = "127.0.0.1:8080".parse()?;
+    let mut stream = TcpStream::connect_timeout(
+        &addr, Duration::from_secs(2),
+    )?;
+    stream.set_read_timeout(Some(Duration::from_secs(3)))?;
+    // Blocking std socket. Dropping stream closes it.
+
+- name: socket-udp
+  alias: ["socket udp", "sockets udp", "udp send", "udp client", "udp write"]
+  syntax: |-
+    use std::net::UdpSocket;
+    let sock = UdpSocket::bind("127.0.0.1:0")?;
+    sock.send_to(b"ping", "127.0.0.1:9000")?;
+    // A successful send confirms local acceptance only.
+
+- name: socket-unix
+  alias: ["socket unix", "unix", "uds", "net unix", "unix socket"]
+  syntax: |-
+    use std::os::unix::net::UnixStream;
+    let mut stream = UnixStream::connect("/tmp/app.sock")?;
+    std::io::Write::write_all(&mut stream, b"ping\n")?;
+
+- name: socket-pair
+  alias: ["socket pair", "socketpair", "unix pair"]
+  syntax: |-
+    // Connected Unix sockets. No filesystem path.
+    use std::os::unix::net::UnixStream;
+    let (a, b) = UnixStream::pair()?;
+    a.set_nonblocking(true)?;
+
+- name: tcp-listen
+  alias: ["tcp listen", "tcp server", "tcp accept", "socket listen", "socket server", "net listen"]
+  syntax: |-
+    use std::net::TcpListener;
+    let listener = TcpListener::bind("127.0.0.1:8080")?;
+    let (mut stream, peer) = listener.accept()?;
+    println!("peer {peer}");
+    // One client. Loop over listener.incoming() for more.
+
+- name: tcp-timeout
+  alias: ["tcp timeout", "tcp deadline", "socket timeout"]
+  syntax: |-
+    // Per blocking operation, not a whole-message deadline.
+    let limit = Some(std::time::Duration::from_secs(3));
+    stream.set_read_timeout(limit)?;
+    stream.set_write_timeout(limit)?;
+    // Pass None to clear either timeout.
+
+- name: tcp-read
+  alias: ["tcp read", "tcp recv", "socket read"]
+  syntax: |-
+    use std::io::Read;
+    let mut header = [0_u8; 4];
+    stream.read_exact(&mut header)?;
+    let n = u32::from_be_bytes(header);
+
+- name: tcp-write
+  alias: ["tcp write", "tcp send", "socket write"]
+  syntax: |-
+    use std::io::Write;
+    stream.write_all(b"hello\n")?;
+    // BufWriter requires flush() to push buffered bytes.
+    // On failure the peer might have received a prefix.
+
+- name: tcp-frame
+  alias: ["tcp frame", "frame", "framing", "socket frame", "tcp framing"]
+  syntax: |-
+    // In a function returning std::io::Result<Vec<u8>>.
+    use std::io::{self, Read};
+    let mut header = [0_u8; 4];
+    stream.read_exact(&mut header)?;
+    let n = u32::from_be_bytes(header);
+    if n > 65536 { return Err(io::ErrorKind::InvalidData.into()); }
+    let mut body = vec![0; n as usize];
+    stream.read_exact(&mut body)?;
+    Ok(body)
+
+- name: tcp-nodelay
+  alias: ["tcp nodelay", "nodelay", "socket nodelay"]
+  syntax: |-
+    // Disable Nagle for small latency-sensitive messages.
+    stream.set_nodelay(true)?;
+    assert!(stream.nodelay()?);
+    // Measure tail latency and packet rate together.
+
+- name: tcp-close
+  alias: ["tcp close", "tcp shutdown", "socket close"]
+  syntax: |-
+    use std::net::Shutdown;
+    stream.shutdown(Shutdown::Write)?;
+    // Reads are still valid. Drop the stream to release the fd.
+
+- name: udp
+  alias: ["net udp"]
+  include: ["socket-udp", "udp-recv", "udp-timeout"]
+
+- name: udp-recv
+  alias: ["udp recv", "udp read", "udp server", "udp listen"]
+  syntax: |-
+    let sock = std::net::UdpSocket::bind("127.0.0.1:9000")?;
+    let mut buf = vec![0_u8; 65535];
+    let (n, peer) = sock.recv_from(&mut buf)?;
+    println!("{peer}: {:?}", &buf[..n]);
+    // A tiny buffer can silently discard the tail.
+
+- name: udp-timeout
+  alias: ["udp timeout", "udp deadline"]
+  syntax: |-
+    sock.set_read_timeout(Some(std::time::Duration::from_secs(1)))?;
+    // Check WouldBlock and TimedOut across platforms.
+
+- name: http
+  alias: ["https", "net http"]
+  include: ["http-get", "http-post", "http-timeout", "http-server", "http-handler", "http-body"]
+
+- name: http-get
+  alias: ["http get", "http client", "https get"]
+  syntax: |-
+    // cargo add reqwest@0.13 --features blocking
+    // Blocking client outside Tokio. Reuse for connection pooling.
+    let client = reqwest::blocking::Client::builder()
+        .timeout(std::time::Duration::from_secs(5))
+        .build()?;
+    let resp = client.get(url).send()?.error_for_status()?;
+    // See http body for a bounded read.
+
+- name: http-post
+  alias: ["http post", "http json", "https post"]
+  syntax: |-
+    // reqwest blocking client from http get. No json feature needed.
+    let resp = client.post(url)
+        .header("content-type", "application/json")
+        .body(r#"{"ok":true}"#)
+        .send()?.error_for_status()?;
+    println!("{}", resp.status());
+
+- name: http-timeout
+  alias: ["http timeout", "http deadline"]
+  syntax: |-
+    // cargo add reqwest@0.13 --features blocking
+    use std::time::Duration;
+    let client = reqwest::blocking::Client::builder()
+        .connect_timeout(Duration::from_secs(2))
+        .timeout(Duration::from_secs(5))
+        .build()?;
+
+- name: http-server
+  alias: ["http server", "http listen", "net server"]
+  syntax: |-
+    // cargo add axum@0.8 && cargo add tokio --features full
+    // Inside a Tokio async function. See http handler.
+    use axum::{Router, routing::get};
+    let app = Router::new().route("/health", get(health));
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:8080").await?;
+    axum::serve(listener, app).await?;
+
+- name: http-handler
+  alias: ["http handler", "http route"]
+  syntax: |-
+    // axum 0.8. A status and a body implement IntoResponse.
+    async fn health() -> (axum::http::StatusCode, &'static str) {
+        (axum::http::StatusCode::OK, "ok\n")
+    }
+
+- name: http-body
+  alias: ["http body", "http read", "http limit"]
+  syntax: |-
+    // reqwest blocking Response. Return a boxed error.
+    use std::io::Read;
+    let mut body = Vec::new();
+    resp.take(1_048_577).read_to_end(&mut body)?;
+    if body.len() > 1_048_576 { return Err("oversized body".into()); }
+
+- name: ws
+  alias: ["websocket", "websockets", "web-socket", "wss", "net ws", "socket ws", "net websocket"]
+  include: ["ws-connect", "ws-send", "ws-read", "ws-close", "ws-server", "ws-async"]
+
+- name: ws-connect
+  alias: ["ws connect", "ws dial", "ws client", "websocket connect", "websockets connect", "websocket client"]
+  syntax: |-
+    // cargo add tungstenite@0.30 --features rustls-tls-webpki-roots
+    // Blocking handshake. Use wss:// outside local tests.
+    let (mut ws, response) = tungstenite::connect("ws://127.0.0.1:9001")?;
+    println!("{}", response.status());
+
+- name: ws-send
+  alias: ["ws send", "ws write", "websocket send", "websocket write", "websockets send"]
+  syntax: |-
+    // tungstenite. send flushes the message.
+    use tungstenite::Message;
+    ws.send(Message::text("hello"))?;
+    ws.send(Message::binary(vec![1_u8, 2, 3]))?;
+
+- name: ws-read
+  alias: ["ws read", "ws recv", "ws receive", "websocket read", "websocket recv", "websockets read"]
+  syntax: |-
+    // tungstenite. A WebSocket message can span TCP reads.
+    match ws.read()? {
+        tungstenite::Message::Text(s) => println!("{s}"),
+        tungstenite::Message::Binary(b) => println!("{} bytes", b.len()),
+        tungstenite::Message::Close(_) => { ws.flush()?; }
+        _ => ws.flush()?, // send pending automatic pong
+    }
+
+- name: ws-close
+  alias: ["ws close", "websocket close", "websockets close"]
+  syntax: |-
+    // tungstenite. Use a transport read timeout to bound the wait.
+    ws.close(None)?;
+    loop {
+        match ws.read() {
+            Err(tungstenite::Error::ConnectionClosed) => break,
+            Err(e) => return Err(e.into()),
+            Ok(_) => continue,
+        }
+    }
+
+- name: binary
+  alias: ["wire", "endian", "byteorder"]
+  include: ["binary-encode", "binary-decode", "binary-bits"]
+
+- name: binary-encode
+  alias: ["binary encode", "binary write", "wire encode", "endian encode"]
+  syntax: |-
+    let hdr = u32::try_from(payload.len())?.to_be_bytes();
+    let mut packet = Vec::with_capacity(4 + payload.len());
+    packet.extend_from_slice(&hdr);
+    packet.extend_from_slice(payload);
+
+- name: binary-decode
+  alias: ["binary decode", "binary read", "wire decode", "endian decode"]
+  syntax: |-
+    let hdr: [u8; 4] = buf.get(..4).ok_or("short frame")?.try_into()?;
+    let n = u32::from_be_bytes(hdr);
+
+- name: binary-bits
+  alias: ["binary bits", "binary flags", "flags", "bitwise", "bit"]
+  syntax: |-
+    let mut flags = 0_u32;
+    flags |= 1 << 2;
+    flags &= !(1 << 1);
+    let enabled = flags & (1 << 2) != 0;
+    let count = flags.count_ones();
+
+- name: mem
+  alias: ["memory"]
+  include: ["mem-alloc", "mem-layout", "mem-atomic", "mem-mmap"]
+
+- name: mem-alloc
+  alias: ["mem alloc", "alloc", "memory alloc"]
+  syntax: |-
+    let mut data = Vec::<u8>::with_capacity(4096);
+    data.push(b'A'); // capacity is not length
+    let boxed = Box::new([0_u8; 256]);
+    let view: &[u8] = &boxed[..];
+    println!("{}", view.len());
+    drop(boxed); // after the last use of view
+
+- name: mem-layout
+  alias: ["mem layout", "alignment", "layout", "sizeof", "align", "mem align", "memory layout"]
+  syntax: |-
+    #[repr(C)]
+    struct Record { tag: u8, id: u32 }
+    use std::mem::{align_of, offset_of, size_of};
+    println!("{} {} {}", size_of::<Record>(),
+        align_of::<Record>(), offset_of!(Record, id));
+    // Rust 1.77+ offset_of!. Layout is not a wire encoding.
+
+- name: mem-atomic
+  alias: ["mem atomic", "atomic", "atomics", "mem counter", "atomic add"]
+  syntax: |-
+    use std::sync::atomic::{AtomicU64, Ordering};
+    static HITS: AtomicU64 = AtomicU64::new(0);
+    let old = HITS.fetch_add(1, Ordering::Relaxed);
+    let now = HITS.load(Ordering::Relaxed);
+    // Relaxed suits isolated counters. It does not publish other data.
+
+- name: mem-mmap
+  alias: ["mem mmap", "mmap", "kernel mmap", "sys mmap", "memory mmap"]
+  syntax: |-
+    // cargo add memmap2. Anonymous mapping, no backing file.
+    let mut page = memmap2::MmapMut::map_anon(4096)?;
+    page[0] = 42;
+    let ro = page.make_read_only()?;
+    println!("{}", ro[0]);
+    // Drop unmaps it. File-backed mappings have different safety rules.
+
+- name: kernel
+  alias: ["sys", "linux", "os", "lowlevel", "low-level"]
+  include: ["kernel-syscall", "kernel-epoll", "mem-mmap", "kernel-ebpf", "kernel-proc", "kernel-fd", "kernel-module"]
+
+- name: kernel-syscall
+  alias: ["kernel syscall", "syscall", "syscalls", "sys syscall", "kernel clock", "sys clock"]
+  syntax: |-
+    // Linux. cargo add libc. Prefer Instant for ordinary durations.
+    let mut ts = std::mem::MaybeUninit::<libc::timespec>::uninit();
+    // SAFETY: valid out pointer. Only read it on success.
+    if unsafe { libc::clock_gettime(libc::CLOCK_MONOTONIC, ts.as_mut_ptr()) } != 0 {
+        return Err(std::io::Error::last_os_error());
+    }
+    let ts = unsafe { ts.assume_init() };
+    println!("{}.{:09}", ts.tv_sec, ts.tv_nsec);
+
+- name: kernel-epoll
+  alias: ["kernel epoll", "epoll", "poller", "sys epoll", "net epoll", "socket epoll", "tcp epoll"]
+  syntax: |-
+    // Linux epoll backend. cargo add mio@1 --features os-poll,net
+    use mio::{Events, Interest, Poll, Token};
+    let mut sock = mio::net::TcpListener::bind("127.0.0.1:8080".parse()?)?;
+    let mut poll = Poll::new()?;
+    poll.registry().register(&mut sock, Token(1), Interest::READABLE)?;
+    let mut events = Events::with_capacity(64);
+    poll.poll(&mut events, Some(std::time::Duration::from_secs(1)))?;
+    for ev in events.iter() { println!("{:?}", ev.token()); }
+    // Drain accept until WouldBlock before polling again.
+
+- name: kernel-ebpf
+  alias: ["kernel ebpf", "ebpf", "bpf", "sys ebpf", "kernel bpf"]
+  syntax: |-
+    // Linux. cargo add aya. Inspect an existing bpffs pin.
+    use aya::maps::MapData;
+    let map = MapData::from_pin("/sys/fs/bpf/hits")?;
+    let info = map.info()?;
+    println!("key {} bytes, value {} bytes",
+        info.key_size(), info.value_size());
+    // No program loading or attachment.
+
+- name: kernel-proc
+  alias: ["kernel proc", "proc", "procfs", "sys proc"]
+  syntax: |-
+    let status = std::fs::read_to_string("/proc/self/status")?;
+    if let Some(rss) = status.lines().find(|s| s.starts_with("VmRSS:")) {
+        println!("{rss}");
+    }
+    // Linux procfs. For a detailed breakdown see smaps_rollup.
+
+- name: gpu
+  alias: ["cuda", "nvidia"]
+  include: ["gpu-build", "gpu-kernel", "gpu-alloc", "gpu-launch", "gpu-read"]
+
+- name: gpu-build
+  alias: ["gpu build", "cuda build", "gpu setup", "cuda setup"]
+  syntax: |-
+    // NVIDIA driver + toolkit including NVRTC. External crate.
+    // cargo add cudarc@0.19 --features cuda-version-from-build-system
+    use cudarc::driver::{CudaContext, LaunchConfig, PushKernelArg};
+    use cudarc::nvrtc::compile_ptx;
+    // In a function returning Result<(), Box<dyn std::error::Error>>
+    let ctx = CudaContext::new(0)?;
+    let stream = ctx.default_stream();
+    // For portable WGSL compute see rust wgpu.
+
+- name: gpu-kernel
+  alias: ["gpu kernel", "cuda kernel", "gpu thread", "cuda thread"]
+  syntax: |-
+    // cudarc compiles CUDA C++ to PTX with NVRTC.
+    let ptx = compile_ptx(r#"
+    extern "C" __global__ void twice(float *x, unsigned n) {
+        unsigned i = blockIdx.x * blockDim.x + threadIdx.x;
+        if (i < n) x[i] *= 2.0f;
+    }"#)?;
+    let module = ctx.load_module(ptx)?;
+    let f = module.load_function("twice")?;
+
+- name: gpu-alloc
+  alias: ["gpu alloc", "cuda alloc", "gpu buffer", "cuda buffer", "gpu upload", "cuda upload"]
+  syntax: |-
+    // cudarc. Allocate GPU memory and copy input once.
+    let x = [1.0_f32, 2.0, 3.0, 4.0];
+    let mut d = stream.clone_htod(&x)?;
+    let n = u32::try_from(x.len())?;
+    // Keep d on the device across operations to reduce transfers.
+
+- name: gpu-launch
+  alias: ["gpu launch", "cuda launch", "gpu dispatch", "cuda dispatch"]
+  syntax: |-
+    // cudarc. SAFETY: f takes (*mut f32, u32), d holds n elements.
+    // Skip empty grids. Check the kernel signature before launch.
+    if n > 0 {
+        let cfg = LaunchConfig::for_num_elems(n);
+        unsafe { stream.launch_builder(&f).arg(&mut d).arg(&n).launch(cfg) }?;
+    }
+    stream.synchronize()?;
+
+- name: gpu-read
+  alias: ["gpu read", "cuda read", "gpu download", "cuda download", "gpu sync", "cuda sync"]
+  syntax: |-
+    // cudarc. Device storage is released by Drop.
+    let out = stream.clone_dtoh(&d)?;
+    assert_eq!(out, [2.0_f32, 4.0, 6.0, 8.0]);
+    // Validate small inputs before benchmarking larger grids.
+
+- name: builtin
+  alias: ["builtins", "built-in", "built-ins"]
+  include: ["builtin-types", "builtin-make", "builtin-seq", "builtin-math", "builtin-flow", "builtin-debug"]
+
+- name: builtin-types
+  alias: ["builtin types", "builtin type"]
+  syntax: |-
+    // Rust primitives, tuples, arrays and borrowed slices.
+    let n: usize = 4; // isize for signed pointer-sized values
+    let flag: bool = true;
+    let pair: (i32, f64) = (-1, 3.0);
+    let ch: char = 'λ';
+    let text: &str = "api";
+    let buf: [u8; 4] = [0; 4];
+    let view: &[u8] = &buf[..n];
+    // i8..i128, u8..u128, f32 and f64.
+
+- name: builtin-make
+  alias: ["builtin make", "builtin new", "builtin alloc"]
+  syntax: |-
+    // std constructors and macros. Vec capacity is not length.
+    let mut xs = Vec::<u8>::with_capacity(8);
+    xs.resize(8, 0);
+    let ys = vec![0_u8; 8];
+    let m = std::collections::HashMap::<String, i32>::new();
+    let p = Box::new(42);
+    let s = String::from("api");
+
+- name: builtin-seq
+  alias: ["builtin seq", "builtin copy", "builtin clear"]
+  syntax: |-
+    // Standard library. fill keeps length, clear drops elements.
+    let mut xs = vec![1, 2];
+    xs.push(3);
+    let mut ys = [0; 3];
+    ys.copy_from_slice(&xs);
+    xs.fill(0);
+    xs.clear();
+    assert!(xs.is_empty());
+
+- name: builtin-math
+  alias: ["builtin math", "builtin min", "builtin max"]
+  syntax: |-
+    let x = 20_i32;
+    let bounded = x.clamp(1, 9);
+    let lo = x.min(9);
+    let hi = x.max(1);
+    let maybe = x.checked_mul(3);
+    let capped = x.saturating_add(i32::MAX);
+
+- name: builtin-flow
+  alias: ["builtin flow", "builtin error"]
+  syntax: |-
+    // ? propagates Result errors. Option handles absence.
+    fn first_port(xs: &[&str]) -> Result<u16, std::num::ParseIntError> {
+        let raw = xs.first().copied().unwrap_or("8080");
+        let port = raw.parse::<u16>()?;
+        Ok(port)
+    }
+    // assert! and panic! are for broken invariants.
+
+- name: builtin-debug
+  alias: ["builtin debug", "builtin print"]
+  syntax: |-
+    // Common macros. dbg! returns its argument and prints to stderr.
+    let v = vec![1, 2];
+    dbg!(&v); // borrow to avoid moving v
+    println!("{v:?}");
+    eprintln!("len={}", v.len());
+    let label = format!("n={}", v.len());
+    assert_eq!(v.len(), 2);
+    debug_assert!(!v.is_empty());
+
+- name: ffi
+  alias: ["abi", "extern", "foreign"]
+  syntax: |-
+    // Rust 2024. Link the C implementation of twice.
+    unsafe extern "C" {
+        fn twice(x: u32) -> u32;
+    }
+    fn double(x: u32) -> u32 {
+        // SAFETY: matching C ABI, no pointers, all inputs valid.
+        unsafe { twice(x) }
+    }
+
+- name: tcp-keepalive
+  alias: ["tcp keepalive", "keepalive"]
+  syntax: |-
+    // Linux. cargo add socket2@0.6 --features all
+    use socket2::{SockRef, TcpKeepalive};
+    use std::time::Duration;
+    let cfg = TcpKeepalive::new()
+        .with_time(Duration::from_secs(30))
+        .with_interval(Duration::from_secs(10))
+        .with_retries(3);
+    SockRef::from(&stream).set_tcp_keepalive(&cfg)?;
+
+- name: net-tls
+  alias: ["net tls", "tls"]
+  syntax: |-
+    // cargo add native-tls. Blocking with OS trust roots.
+    let tcp = std::net::TcpStream::connect("example.com:443")?;
+    let timeout = Some(std::time::Duration::from_secs(5));
+    tcp.set_read_timeout(timeout)?;
+    tcp.set_write_timeout(timeout)?;
+    let connector = native_tls::TlsConnector::new()?;
+    let tls = connector.connect("example.com", tcp)?;
+    // Pass the DNS hostname for certificate verification.
+
+- name: kernel-fd
+  alias: ["kernel fd", "fd", "sys fd", "socket fd"]
+  syntax: |-
+    // Unix. Borrow the descriptor without taking ownership.
+    use std::os::fd::{AsFd, AsRawFd};
+    let fd = stream.as_fd();
+    println!("fd={}", fd.as_raw_fd());
+    // Keep stream alive. Never call close on a borrowed fd.
+
+- name: pointer
+  alias: ["ptr", "pointers", "raw", "unsafe"]
+  syntax: |-
+    // Prefer references. Keep the allocation alive and in bounds.
+    let xs = [10_u32, 20, 30];
+    let p = xs.as_ptr();
+    // SAFETY: index 1 is initialized, aligned and within xs.
+    let second = unsafe { *p.add(1) };
+    assert_eq!(Some(&second), xs.get(1));
+
+- name: byte
+  alias: ["bytes", "bt"]
+  syntax: |-
+    let bytes = b"hello";
+    let text = std::str::from_utf8(bytes)?;
+    let mut buf = text.as_bytes().to_vec();
+    buf.extend_from_slice(b"!");
+    let owned = String::from_utf8(buf)?;
+
+- name: json
+  alias: ["serde"]
+  include: ["json-encode", "json-decode"]
+
+- name: time
+  alias: ["clock"]
+  syntax: |-
+    use std::time::{Duration, Instant};
+    let start = Instant::now();
+    let budget = Duration::from_millis(250);
+    let remaining = budget.saturating_sub(start.elapsed());
+    println!("{remaining:?}");
+
+- name: convert
+  alias: ["parse", "cast"]
+  syntax: |-
+    let n: u32 = "8080".parse()?;
+    let port = u16::try_from(n)?; // rejects overflow
+    let wide = u64::from(port);
+    let s = port.to_string();
+    // Integer as casts can truncate. Prefer TryFrom for narrowing.
+
+- name: async
+  alias: ["runtime"]
+  include: ["async-tcp", "async-http", "async-timeout", "async-select"]
+
+- name: async-tcp
+  alias: ["async tcp", "tcp async", "tokio tcp"]
+  syntax: |-
+    // cargo add tokio --features full
+    use tokio::{io::AsyncWriteExt, net::TcpStream, time};
+    let mut s = time::timeout(time::Duration::from_secs(2),
+        TcpStream::connect("127.0.0.1:8080")).await??;
+    s.write_all(b"ping\n").await?;
+    s.shutdown().await?;
+
+- name: async-http
+  alias: ["async http", "http async", "tokio http"]
+  syntax: |-
+    // reqwest 0.13 + Tokio. Don't use reqwest::blocking here.
+    let client = reqwest::Client::builder()
+        .timeout(std::time::Duration::from_secs(5))
+        .build()?;
+    let resp = client.get(url).send().await?.error_for_status()?;
+    println!("{}", resp.status());
+
+- name: async-select
+  alias: ["async select", "tokio select", "select"]
+  syntax: |-
+    // Tokio full. rx is mpsc::Receiver<T>.
+    tokio::select! {
+        msg = rx.recv() => println!("closed: {}", msg.is_none()),
+        _ = tokio::signal::ctrl_c() => println!("stop"),
+    }
+    // Losing futures are dropped. Use cancellation-safe reads.
+
+- name: wgpu
+  alias: ["webgpu"]
+  include: ["wgpu-buffer", "wgpu-shader", "wgpu-dispatch"]
+
+- name: wgpu-buffer
+  alias: ["wgpu buffer", "gpu storage"]
+  syntax: |-
+    // wgpu crate. Storage array of 256 u32 elements.
+    let data = device.create_buffer(&wgpu::BufferDescriptor {
+        label: Some("counts"),
+        size: 256 * 4,
+        usage: wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_SRC,
+        mapped_at_creation: false,
+    });
+    // Bind the entire buffer at group 0 binding 0.
+
+- name: wgpu-shader
+  alias: ["wgpu shader", "gpu shader", "wgsl"]
+  syntax: |-
+    // WGSL source, separate from the Rust host.
+    @group(0) @binding(0) var<storage, read_write> counts: array<u32>;
+    @compute @workgroup_size(64)
+    fn main(@builtin(global_invocation_id) id: vec3<u32>) {
+        if (id.x < arrayLength(&counts)) {
+            counts[id.x] += 1u;
+        }
+    }
+
+- name: wgpu-dispatch
+  alias: ["wgpu dispatch", "wgpu compute", "gpu compute"]
+  syntax: |-
+    // wgpu. Assume pipeline and bind group match the WGSL.
+    let mut pass = encoder.begin_compute_pass(&Default::default());
+    pass.set_pipeline(&pipeline);
+    pass.set_bind_group(0, &group, &[]);
+    pass.dispatch_workgroups(256_u32.div_ceil(64), 1, 1);
+    drop(pass);
+    queue.submit([encoder.finish()]);
+
+- name: kernel-module
+  alias: ["kernel module", "kmod", "sys module"]
+  syntax: |-
+    // Linux 6.12 kernel tree + CONFIG_RUST. No std or Cargo runtime.
+    use kernel::prelude::*;
+    module! {
+        type: Meter, name: "meter", author: "Example",
+        description: "Local counter", license: "GPL",
+    }
+    struct Meter;
+    impl kernel::Module for Meter {
+        fn init(_: &'static ThisModule) -> Result<Self> {
+            pr_info!("meter ready\n");
+            Ok(Self)
+        }
+    }
+
+- name: ws-server
+  alias: ["ws server", "websocket server", "ws listen"]
+  syntax: |-
+    // tungstenite, local test client only. Blocking handshake.
+    let listener = std::net::TcpListener::bind("127.0.0.1:9001")?;
+    let (tcp, _) = listener.accept()?;
+    let deadline = Some(std::time::Duration::from_secs(5));
+    tcp.set_read_timeout(deadline)?;
+    tcp.set_write_timeout(deadline)?;
+    let mut ws = tungstenite::accept(tcp)?;
+    // Authenticate and check Origin before accepting browser clients.
+
+- name: ws-async
+  alias: ["ws async", "async ws", "websocket async"]
+  syntax: |-
+    // cargo add tokio-tungstenite futures-util
+    // Tokio runtime. Enable rustls-tls-webpki-roots for wss.
+    use futures_util::{StreamExt, SinkExt};
+    use tokio_tungstenite::{connect_async, tungstenite::Message};
+    let (mut ws, _) = connect_async("ws://127.0.0.1:9001").await?;
+    ws.send(Message::text("ping")).await?;
+    if let Some(frame) = ws.next().await { println!("{:?}", frame?); }
+    ws.close(None).await?;

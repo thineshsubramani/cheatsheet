@@ -262,6 +262,7 @@
 - name: pointers
   alias:
   - ptr
+  - pointer
   syntax: |
     int a = 5;
     int *p = &a;            // Address of a
@@ -275,16 +276,6 @@
     char name[] = "thinesh";        // Null-terminated string
     char *dyn = malloc(10);         // Dynamic string
   description: Arrays & char strings
-
-- name: memory-management
-  alias:
-  - mem
-  - alloc
-  syntax: |
-    int *arr = malloc(5 * sizeof(int)); // Allocate
-    memset(arr, 0, 20);                 // Init
-    free(arr);                          // Cleanup
-  description: malloc/calloc/free/memset
 
 - name: file-io
   alias:
@@ -373,7 +364,7 @@
 
 - name: system-calls
   alias:
-  - syscall
+  - syscall-write
   syntax: |
     #include <unistd.h>
     write(1, "yo\n", 3);         // stdout
@@ -397,15 +388,6 @@
     pthread_join(tid, NULL);
   description: POSIX threading
 
-- name: networking
-  alias:
-  - socket
-  syntax: |
-    int sockfd = socket(AF_INET, SOCK_STREAM, 0); // TCP socket
-    bind(sockfd, ...);
-    listen(sockfd, 5);
-  description: TCP/UDP socket API
-
 - name: fork-exec
   alias:
   - fork
@@ -424,19 +406,13 @@
 
 - name: mmap-sharedmem
   alias:
-  - mmap
+  - mmap shared
   syntax: |
+    // File must be open for writing and at least size bytes long.
     void *ptr = mmap(NULL, size, PROT_READ|PROT_WRITE, MAP_SHARED, fd, 0);
+    if (ptr == MAP_FAILED) return -1;
+    if (munmap(ptr, size)) return -1;
   description: Shared memory mapping
-
-- name: atomic
-  alias:
-  - atomic
-  syntax: |
-    #include <stdatomic.h>
-    atomic_int counter;
-    atomic_fetch_add(&counter, 1);
-  description: Lock-free shared state
 
 - name: linux-c-dirs
   alias:
@@ -617,14 +593,6 @@
     }
     if (ferror(f)) return -1;
 
-- name: alignment
-  alias: []
-  syntax: |
-    #include <stddef.h>
-    struct Record { char tag; int id; };
-    // C11, inside a function
-    // printf("%zu %zu", _Alignof(struct Record), offsetof(struct Record, id));
-
 - name: l1
   alias:
   - fundamentals
@@ -734,3 +702,728 @@
   syntax: |-
     enum State { IDLE, RUNNING };
     enum State s = IDLE;
+
+- name: 2d
+  alias: ["matrix", "grid", "2d-array", "array2d", "arr2d", "2d array", "2darr", "2d-slice", "matrix2d"]
+  include: ["2d-fixed", "2d-dynamic", "2d-flat", "2d-iter", "2d-neighbors", "2d-transpose"]
+
+- name: 2d-fixed
+  alias: ["2d fixed", "arr 2d", "array 2d", "2d arr", "matrix fixed", "grid fixed", "fixed 2d"]
+  syntax: |-
+    int a[2][3] = {{1, 2, 3}, {4, 5, 6}};
+    a[1][2] = 9;
+    size_t rows = sizeof a / sizeof a[0];
+    size_t cols = sizeof a[0] / sizeof a[0][0];
+    // sizeof shape only before decay to a pointer.
+
+- name: 2d-dynamic
+  alias: ["2d dynamic", "slc 2d", "slice 2d", "2d slc", "2d vec", "vec 2d", "2d make", "2d init", "matrix dynamic", "grid new", "2dslice", "2d slice", "2d vector", "2d alloc", "matrix new"]
+  syntax: |-
+    // C99 with VLA support, runtime columns.
+    size_t rows = 3, cols = 4;
+    int (*grid)[cols] = calloc(rows, sizeof *grid);
+    if (!grid) return -1;
+    grid[1][2] = 7;
+    free(grid);
+    // For variable row lengths use separate allocations.
+
+- name: 2d-flat
+  alias: ["2d flat", "2d index", "matrix flat", "grid flat"]
+  syntax: |-
+    // stdint.h, stdlib.h. Check before multiplying.
+    size_t rows = 3, cols = 4;
+    if (!cols || !rows || rows > SIZE_MAX / cols) return -1;
+    int *data = calloc(rows * cols, sizeof *data);
+    if (!data) return -1;
+    size_t r = 1, c = 2;
+    data[r * cols + c] = 7;
+    int *row = data + r * cols;
+    free(data);
+
+- name: 2d-iter
+  alias: ["2d iter", "2d for", "2d loop", "grid iter", "matrix iter"]
+  syntax: |-
+    // Row-major traversal, O(rows * cols).
+    for (size_t r = 0; r < rows; ++r) {
+        for (size_t c = 0; c < cols; ++c) {
+            printf("%zu %zu %d\n", r, c, grid[r][c]);
+            grid[r][c] = 0;
+        }
+    }
+
+- name: 2d-neighbors
+  alias: ["2d neighbors", "2d dirs", "2d bfs", "grid neighbors", "matrix neighbors"]
+  syntax: |-
+    // int coordinates inside a rectangular grid.
+    const int d[4][2] = {{-1,0},{1,0},{0,-1},{0,1}};
+    for (int i = 0; i < 4; ++i) {
+        int y = r + d[i][0], x = c + d[i][1];
+        if (y >= 0 && y < height && x >= 0 && x < width)
+            visit(y, x);
+    }
+
+- name: 2d-transpose
+  alias: ["2d transpose", "transpose", "matrix transpose", "grid transpose"]
+  syntax: |-
+    // Separate buffers, rectangular shape. O(rows * cols).
+    void transpose(size_t rows, size_t cols,
+                   const int *src, int *dst) {
+        for (size_t r = 0; r < rows; ++r)
+            for (size_t c = 0; c < cols; ++c)
+                dst[c * rows + r] = src[r * cols + c];
+    }
+
+- name: net
+  alias: ["network", "networking"]
+  include: ["net-dns", "net-addr", "net-cidr", "net-tls"]
+
+- name: net-dns
+  alias: ["net dns", "dns", "net resolve", "network dns"]
+  syntax: |-
+    // POSIX netdb.h. A resolver error is not errno.
+    struct addrinfo hints = {.ai_socktype = SOCK_STREAM};
+    struct addrinfo *head;
+    int rc = getaddrinfo("localhost", "8080", &hints, &head);
+    if (rc) { fprintf(stderr, "%s\n", gai_strerror(rc)); return -1; }
+    for (struct addrinfo *p = head; p; p = p->ai_next)
+        printf("family %d\n", p->ai_family);
+    freeaddrinfo(head);
+
+- name: net-addr
+  alias: ["net addr", "ip", "addr", "net ip", "net parse", "network addr"]
+  syntax: |-
+    // POSIX arpa/inet.h. Ports use network byte order.
+    struct sockaddr_in6 addr = {
+        .sin6_family = AF_INET6, .sin6_port = htons(8080)
+    };
+    if (inet_pton(AF_INET6, "::1", &addr.sin6_addr) != 1)
+        return -1;
+    char host[INET6_ADDRSTRLEN];
+    if (!inet_ntop(AF_INET6, &addr.sin6_addr, host, sizeof host))
+        return -1;
+
+- name: net-cidr
+  alias: ["net cidr", "cidr", "network cidr"]
+  syntax: |-
+    // IPv4 /16. Convert to host byte order first.
+    struct in_addr ip, base;
+    if (inet_pton(AF_INET, "10.20.8.7", &ip) != 1 ||
+        inet_pton(AF_INET, "10.20.0.0", &base) != 1) return -1;
+    uint32_t mask = UINT32_C(0xffff0000);
+    int inside = ((ntohl(ip.s_addr) ^ ntohl(base.s_addr)) & mask) == 0;
+
+- name: socket
+  alias: ["sockets", "sock", "net socket"]
+  include: ["socket-tcp", "socket-udp", "socket-unix", "socket-pair"]
+
+- name: tcp
+  alias: ["net tcp"]
+  include: ["socket-tcp", "tcp-listen", "tcp-timeout", "tcp-read", "tcp-write", "tcp-frame", "tcp-nodelay", "tcp-close", "tcp-keepalive"]
+
+- name: socket-tcp
+  alias: ["socket tcp", "sockets tcp", "tcp connect", "tcp dial", "tcp client", "socket connect", "net dial"]
+  syntax: |-
+    // Linux, blocking. sys/socket.h, netinet/in.h, unistd.h.
+    int fd = socket(AF_INET, SOCK_STREAM | SOCK_CLOEXEC, 0);
+    if (fd == -1) return -1;
+    struct sockaddr_in addr = {.sin_family = AF_INET,
+        .sin_port = htons(8080), .sin_addr.s_addr = htonl(INADDR_LOOPBACK)};
+    if (connect(fd, (struct sockaddr *)&addr, sizeof addr) == -1) {
+        close(fd);
+        return -1;
+    }
+    // Caller owns fd. Call close(fd) after I/O.
+
+- name: socket-udp
+  alias: ["socket udp", "sockets udp", "udp send", "udp client", "udp write"]
+  syntax: |-
+    // Linux. One datagram per sendto.
+    int fd = socket(AF_INET, SOCK_DGRAM | SOCK_CLOEXEC, 0);
+    if (fd < 0) return -1;
+    struct sockaddr_in a = {.sin_family = AF_INET,
+        .sin_addr.s_addr = htonl(INADDR_LOOPBACK), .sin_port = htons(9000)};
+    ssize_t n = sendto(fd, "ping", 4, 0, (struct sockaddr *)&a, sizeof a);
+    close(fd);
+    return n == 4 ? 0 : -1;
+
+- name: socket-unix
+  alias: ["socket unix", "unix", "uds", "net unix", "unix socket"]
+  syntax: |-
+    // Linux sys/un.h. Fixed path fits sun_path.
+    struct sockaddr_un a = {.sun_family = AF_UNIX, .sun_path = "/tmp/app.sock"};
+    int fd = socket(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC, 0);
+    if (fd < 0) return -1;
+    if (connect(fd, (struct sockaddr *)&a, sizeof a)) {
+        close(fd);
+        return -1;
+    }
+    // Caller closes fd.
+
+- name: socket-pair
+  alias: ["socket pair", "socketpair", "unix pair"]
+  syntax: |-
+    // Linux sys/socket.h. Both descriptors belong to this process.
+    int pair[2];
+    if (socketpair(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC, 0, pair))
+        return -1;
+    // Exchange data or pass one end to a worker.
+    close(pair[0]);
+    close(pair[1]);
+
+- name: tcp-listen
+  alias: ["tcp listen", "tcp server", "tcp accept", "socket listen", "socket server", "net listen"]
+  syntax: |-
+    // Linux with _GNU_SOURCE. Return one connected fd.
+    int s = socket(AF_INET, SOCK_STREAM | SOCK_CLOEXEC, 0);
+    if (s < 0) return -1;
+    struct sockaddr_in a = {.sin_family = AF_INET,
+        .sin_addr.s_addr = htonl(INADDR_LOOPBACK), .sin_port = htons(8080)};
+    int fd = -1;
+    if (bind(s, (struct sockaddr *)&a, sizeof a) == 0 && listen(s, 64) == 0)
+        fd = accept4(s, NULL, NULL, SOCK_CLOEXEC);
+    close(s);
+    return fd; // caller closes nonnegative fd
+
+- name: tcp-timeout
+  alias: ["tcp timeout", "tcp deadline", "socket timeout"]
+  syntax: |-
+    // Linux, per blocking I/O call. Handle EAGAIN on timeout.
+    struct timeval tv = {.tv_sec = 3};
+    if (setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof tv) ||
+        setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, &tv, sizeof tv))
+        return -1;
+
+- name: tcp-read
+  alias: ["tcp read", "tcp recv", "socket read"]
+  syntax: |-
+    // Blocking helper. Reject premature EOF. errno.h.
+    int read_full(int fd, unsigned char *p, size_t n) {
+        while (n) {
+            ssize_t got = recv(fd, p, n, 0);
+            if (got < 0 && errno == EINTR) continue;
+            if (got <= 0) return -1;
+            p += got;
+            n -= (size_t)got;
+        }
+        return 0;
+    }
+
+- name: tcp-write
+  alias: ["tcp write", "tcp send", "socket write"]
+  syntax: |-
+    // Linux. MSG_NOSIGNAL prevents SIGPIPE for this send.
+    int write_all(int fd, const unsigned char *p, size_t n) {
+        while (n) {
+            ssize_t sent = send(fd, p, n, MSG_NOSIGNAL);
+            if (sent < 0 && errno == EINTR) continue;
+            if (sent <= 0) return -1;
+            p += sent;
+            n -= (size_t)sent;
+        }
+        return 0;
+    }
+
+- name: tcp-frame
+  alias: ["tcp frame", "frame", "framing", "socket frame", "tcp framing"]
+  syntax: |-
+    // Use read_full from tcp read. Caller supplies the buffer.
+    int frame(int fd, unsigned char *dst, size_t cap) {
+        uint32_t wire;
+        if (read_full(fd, (unsigned char *)&wire, sizeof wire)) return -1;
+        uint32_t n = ntohl(wire);
+        if (n > 65536 || n > cap) return -1;
+        return read_full(fd, dst, n) ? -1 : (int)n;
+    }
+
+- name: tcp-nodelay
+  alias: ["tcp nodelay", "nodelay", "socket nodelay"]
+  syntax: |-
+    // netinet/tcp.h. Disable Nagle for this socket only.
+    int on = 1;
+    if (setsockopt(fd, IPPROTO_TCP, TCP_NODELAY, &on, sizeof on))
+        return -1;
+
+- name: tcp-close
+  alias: ["tcp close", "tcp shutdown", "socket close"]
+  syntax: |-
+    // Half-close writes after sending the request.
+    if (shutdown(fd, SHUT_WR) < 0) return -1;
+    // Read the reply, then the owner calls close(fd) once.
+
+- name: udp
+  alias: ["net udp"]
+  include: ["socket-udp", "udp-recv", "udp-timeout"]
+
+- name: udp-recv
+  alias: ["udp recv", "udp read", "udp server", "udp listen"]
+  syntax: |-
+    // Linux. fd is an IPv4 UDP socket owned by the caller.
+    struct sockaddr_in local = {.sin_family = AF_INET,
+        .sin_addr.s_addr = htonl(INADDR_LOOPBACK), .sin_port = htons(9000)};
+    if (bind(fd, (struct sockaddr *)&local, sizeof local)) return -1;
+    unsigned char buf[2048];
+    struct sockaddr_storage peer;
+    socklen_t len = sizeof peer;
+    ssize_t n = recvfrom(fd, buf, sizeof buf, MSG_TRUNC,
+                         (struct sockaddr *)&peer, &len);
+    if (n < 0 || (size_t)n > sizeof buf) return -1;
+
+- name: udp-timeout
+  alias: ["udp timeout", "udp deadline"]
+  syntax: |-
+    // POSIX poll.h. Wait up to 1 second for readability.
+    struct pollfd p = {.fd = fd, .events = POLLIN};
+    int rc = poll(&p, 1, 1000);
+    if (rc < 0) return -1;
+    if (rc == 0) return 0; // timeout
+    if (!(p.revents & POLLIN)) return -1;
+    // Use nonblocking recvfrom if other readers share the fd.
+
+- name: http
+  alias: ["https", "net http"]
+  include: ["http-get", "http-post", "http-timeout", "http-server", "http-handler", "http-body"]
+
+- name: http-get
+  alias: ["http get", "http client", "https get"]
+  syntax: |-
+    // libcurl -lcurl. Initialize once before worker threads.
+    if (curl_global_init(CURL_GLOBAL_DEFAULT)) return -1;
+    CURL *h = curl_easy_init();
+    if (!h) { curl_global_cleanup(); return -1; }
+    curl_easy_setopt(h, CURLOPT_URL, url);
+    curl_easy_setopt(h, CURLOPT_TIMEOUT_MS, 5000L);
+    curl_easy_setopt(h, CURLOPT_FAILONERROR, 1L);
+    CURLcode rc = curl_easy_perform(h); // stdout by default
+    curl_easy_cleanup(h);
+    curl_global_cleanup(); // after all transfers
+    return rc == CURLE_OK ? 0 : -1;
+
+- name: http-post
+  alias: ["http post", "http json", "https post"]
+  syntax: |-
+    // libcurl. Use a fresh configured handle h with URL + timeout.
+    struct curl_slist *headers = curl_slist_append(NULL, "Content-Type: application/json");
+    if (!headers) return -1;
+    curl_easy_setopt(h, CURLOPT_HTTPHEADER, headers);
+    curl_easy_setopt(h, CURLOPT_POSTFIELDS, "{\"ok\":true}");
+    CURLcode rc = curl_easy_perform(h);
+    curl_easy_setopt(h, CURLOPT_HTTPHEADER, (struct curl_slist *)NULL);
+    curl_slist_free_all(headers);
+    if (rc != CURLE_OK) return -1;
+    // Owner cleans up h.
+
+- name: http-timeout
+  alias: ["http timeout", "http deadline"]
+  syntax: |-
+    // libcurl. Total budget includes the connect phase.
+    curl_easy_setopt(h, CURLOPT_CONNECTTIMEOUT_MS, 2000L);
+    curl_easy_setopt(h, CURLOPT_TIMEOUT_MS, 5000L);
+    // curl_easy_perform returns CURLE_OPERATION_TIMEDOUT on expiry.
+
+- name: http-server
+  alias: ["http server", "http listen", "net server"]
+  syntax: |-
+    // libevent -levent. event2/event.h + http.h. See http handler.
+    struct event_base *base = event_base_new();
+    if (!base) return -1;
+    struct evhttp *s = evhttp_new(base);
+    int rc = -1;
+    if (s && !evhttp_set_cb(s, "/health", health, NULL) &&
+        !evhttp_bind_socket(s, "127.0.0.1", 8080))
+        rc = event_base_dispatch(base);
+    if (s) evhttp_free(s);
+    event_base_free(base);
+    return rc;
+
+- name: http-handler
+  alias: ["http handler", "http route"]
+  syntax: |-
+    // libevent, event2/http.h and event2/buffer.h
+    static void health(struct evhttp_request *req, void *arg) {
+        (void)arg;
+        struct evbuffer *buf = evbuffer_new();
+        if (!buf) { evhttp_send_error(req, 500, NULL); return; }
+        evbuffer_add(buf, "ok\n", 3);
+        evhttp_send_reply(req, 200, "OK", buf);
+        evbuffer_free(buf);
+    }
+
+- name: http-body
+  alias: ["http body", "http read", "http limit"]
+  syntax: |-
+    // libcurl callback. Refuse bytes beyond a 1 MiB budget.
+    static size_t chunk(char *p, size_t size, size_t nmemb, void *arg) {
+        size_t *left = arg;
+        if (size && nmemb > *left / size) return 0;
+        *left -= size * nmemb;
+        return fwrite(p, 1, size * nmemb, stdout);
+    }
+    // Before perform, with size_t left = 1u << 20 alive throughout
+    // curl_easy_setopt(h, CURLOPT_WRITEFUNCTION, chunk);
+    // curl_easy_setopt(h, CURLOPT_WRITEDATA, &left);
+
+- name: ws
+  alias: ["websocket", "websockets", "web-socket", "wss", "net ws", "socket ws", "net websocket"]
+  include: ["ws-connect", "ws-send", "ws-read", "ws-close"]
+
+- name: ws-connect
+  alias: ["ws connect", "ws dial", "ws client", "websocket connect", "websockets connect", "websocket client"]
+  syntax: |-
+    // libcurl with WebSockets, 8.16+. Global init already done.
+    CURL *ws = curl_easy_init();
+    if (!ws) return -1;
+    curl_easy_setopt(ws, CURLOPT_URL, "ws://127.0.0.1:9001");
+    curl_easy_setopt(ws, CURLOPT_CONNECT_ONLY, 2L);
+    curl_easy_setopt(ws, CURLOPT_TIMEOUT_MS, 5000L);
+    if (curl_easy_perform(ws) != CURLE_OK) {
+        curl_easy_cleanup(ws);
+        return -1;
+    }
+    // Owner must clean up ws on every exit.
+
+- name: ws-send
+  alias: ["ws send", "ws write", "websocket send", "websocket write", "websockets send"]
+  syntax: |-
+    // libcurl. Small, single-frame text. Abort on short send.
+    size_t sent = 0;
+    CURLcode rc = curl_ws_send(ws, "hello", 5, &sent, 0, CURLWS_TEXT);
+    if (rc == CURLE_AGAIN && !sent) return 0; // retry when writable
+    if (rc != CURLE_OK || sent != 5) return -1;
+    return 1; // done
+
+- name: ws-read
+  alias: ["ws read", "ws recv", "ws receive", "websocket read", "websocket recv", "websockets read"]
+  syntax: |-
+    // libcurl returns chunks. Copy before the next call.
+    char buf[4096];
+    size_t n;
+    const struct curl_ws_frame *meta;
+    CURLcode rc = curl_ws_recv(ws, buf, sizeof buf, &n, &meta);
+    if (rc == CURLE_AGAIN) return 0; // wait for readability
+    if (rc != CURLE_OK) return -1;
+    if (meta->flags & CURLWS_CLOSE) return -1; // start close handling
+    if (meta->flags & (CURLWS_TEXT | CURLWS_BINARY))
+        fwrite(buf, 1, n, stdout);
+    // bytesleft tracks the frame. CURLWS_CONT means more frames.
+
+- name: ws-close
+  alias: ["ws close", "websocket close", "websockets close"]
+  syntax: |-
+    // libcurl, reply to a peer CLOSE. Code 1000 in network order.
+    unsigned char code[] = {0x03, 0xe8};
+    size_t sent = 0;
+    CURLcode rc = curl_ws_send(ws, code, 2, &sent, 0, CURLWS_CLOSE);
+    // Once the peer has already closed, release the handle.
+    curl_easy_cleanup(ws);
+    return rc == CURLE_OK && sent == 2 ? 0 : -1;
+
+- name: binary
+  alias: ["wire", "endian", "byteorder"]
+  include: ["binary-encode", "binary-decode", "binary-bits"]
+
+- name: binary-encode
+  alias: ["binary encode", "binary write", "wire encode", "endian encode"]
+  syntax: |-
+    // arpa/inet.h + string.h. memcpy avoids unaligned stores.
+    uint32_t net = htonl(1024);
+    unsigned char hdr[4];
+    memcpy(hdr, &net, sizeof net);
+
+- name: binary-decode
+  alias: ["binary decode", "binary read", "wire decode", "endian decode"]
+  syntax: |-
+    if (len < sizeof(uint32_t)) return -1;
+    uint32_t net;
+    memcpy(&net, buf, sizeof net);
+    uint32_t n = ntohl(net);
+
+- name: binary-bits
+  alias: ["binary bits", "binary flags", "flags"]
+  syntax: |-
+    uint32_t flags = 0;
+    flags |= 1u << 2;
+    flags &= ~(1u << 1);
+    int enabled = (flags & (1u << 2)) != 0;
+
+- name: mem
+  alias: ["memory"]
+  include: ["mem-alloc", "mem-layout", "mem-atomic", "mem-mmap"]
+
+- name: mem-alloc
+  alias: ["mem alloc", "alloc", "memory alloc", "memory-management"]
+  syntax: |-
+    // C stdlib.h. calloc checks the size product.
+    int *a = calloc(5, sizeof *a);
+    if (!a) return -1;
+    a[4] = 42;
+    free(a);
+    a = NULL;
+
+- name: mem-layout
+  alias: ["mem layout", "alignment", "layout", "sizeof", "align", "mem align", "memory layout"]
+  syntax: |-
+    #include <stddef.h>
+    struct Record { unsigned char tag; unsigned int id; };
+    // Inside a function, C11
+    printf("%zu %zu %zu\n", sizeof(struct Record),
+           _Alignof(struct Record), offsetof(struct Record, id));
+    // Never transmit padding bytes as a protocol.
+
+- name: mem-atomic
+  alias: ["mem atomic", "atomic", "atomics", "mem counter", "atomic add"]
+  syntax: |-
+    // C11 stdatomic.h. Relaxed counter, no publication ordering.
+    static atomic_ulong hits = 0;
+    unsigned long old = atomic_fetch_add_explicit(&hits, 1, memory_order_relaxed);
+    unsigned long now = atomic_load_explicit(&hits, memory_order_relaxed);
+    // Lock freedom is implementation dependent.
+
+- name: mem-mmap
+  alias: ["mem mmap", "mmap", "kernel mmap", "sys mmap", "memory mmap"]
+  syntax: |-
+    // Linux sys/mman.h. Zeroed private anonymous mapping.
+    size_t len = 4096;
+    unsigned char *p = mmap(NULL, len, PROT_READ | PROT_WRITE,
+                            MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+    if (p == MAP_FAILED) return -1;
+    p[0] = 42;
+    if (munmap(p, len)) return -1;
+
+- name: kernel
+  alias: ["sys", "linux", "os", "lowlevel", "low-level"]
+  include: ["kernel-syscall", "kernel-epoll", "mem-mmap", "kernel-ebpf", "kernel-proc", "kernel-fd", "kernel-module"]
+
+- name: kernel-syscall
+  alias: ["kernel syscall", "syscall", "syscalls", "sys syscall", "kernel clock", "sys clock"]
+  syntax: |-
+    // POSIX time.h. Elapsed-time clock, independent of wall time.
+    struct timespec ts;
+    if (clock_gettime(CLOCK_MONOTONIC, &ts) < 0) return -1;
+    printf("%lld.%09ld\n", (long long)ts.tv_sec, ts.tv_nsec);
+    // Linux may serve this via vDSO.
+
+- name: kernel-epoll
+  alias: ["kernel epoll", "epoll", "poller", "sys epoll", "net epoll", "socket epoll", "tcp epoll"]
+  syntax: |-
+    // Linux sys/epoll.h. Level-triggered, nonblocking fd.
+    int ep = epoll_create1(EPOLL_CLOEXEC);
+    if (ep < 0) return -1;
+    struct epoll_event e = {.events = EPOLLIN, .data.fd = fd};
+    struct epoll_event ready[64];
+    int n = -1;
+    if (!epoll_ctl(ep, EPOLL_CTL_ADD, fd, &e))
+        n = epoll_wait(ep, ready, 64, 1000);
+    close(ep);
+    return n; // -1 error, 0 timeout, positive ready count
+
+- name: kernel-ebpf
+  alias: ["kernel ebpf", "ebpf", "bpf", "sys ebpf", "kernel bpf"]
+  syntax: |-
+    // Linux libbpf. bpf/bpf.h + linux/bpf.h, link -lbpf.
+    int fd = bpf_obj_get("/sys/fs/bpf/hits");
+    if (fd < 0) return -1;
+    struct bpf_map_info info = {0};
+    __u32 len = sizeof info;
+    int rc = bpf_obj_get_info_by_fd(fd, &info, &len);
+    close(fd);
+    if (rc) return -1;
+    printf("key %u value %u\n", info.key_size, info.value_size);
+
+- name: kernel-proc
+  alias: ["kernel proc", "proc", "procfs", "sys proc"]
+  syntax: |-
+    FILE *fp = fopen("/proc/self/status", "r");
+    if (!fp) return -1;
+    char line[256];
+    while (fgets(line, sizeof line, fp)) {
+        if (!strncmp(line, "VmRSS:", 6)) { fputs(line, stdout); break; }
+    }
+    fclose(fp);
+
+- name: gpu
+  alias: ["cuda", "nvidia"]
+  include: ["gpu-build", "gpu-kernel", "gpu-alloc", "gpu-launch", "gpu-read"]
+
+- name: gpu-build
+  alias: ["gpu build", "cuda build", "gpu setup", "cuda setup"]
+  syntax: |-
+    // CUDA C++ compiled by nvcc, with a C ABI for the host.
+    // Linux build for scale.cu from gpu kernel
+    // nvcc -O2 -shared -Xcompiler -fPIC scale.cu -o libscale.so
+    // Include cuda_runtime_api.h from a C host.
+    // Link host with -lscale -lcudart and matching library paths.
+    // CPU-only machines cannot run this CUDA example.
+
+- name: gpu-kernel
+  alias: ["gpu kernel", "cuda kernel", "gpu thread", "cuda thread"]
+  syntax: |-
+    // scale.cu. Guard the final partially filled block.
+    #include <cuda_runtime.h>
+    __global__ void twice(float *x, unsigned n) {
+        unsigned i = blockIdx.x * blockDim.x + threadIdx.x;
+        if (i < n) x[i] *= 2.0f;
+    }
+    extern "C" int scale(float *d, unsigned n) {
+        if (!n) return 0;
+        twice<<<1 + (n - 1) / 256, 256>>>(d, n);
+        return (int)cudaGetLastError();
+    }
+
+- name: gpu-alloc
+  alias: ["gpu alloc", "cuda alloc", "gpu buffer", "cuda buffer", "gpu upload", "cuda upload"]
+  syntax: |-
+    // C host with CUDA runtime. Follow with gpu launch and gpu read.
+    float x[] = {1, 2, 3, 4};
+    unsigned n = sizeof x / sizeof x[0];
+    void *d = NULL;
+    if (cudaMalloc(&d, sizeof x) != cudaSuccess) return -1;
+    if (cudaMemcpy(d, x, sizeof x, cudaMemcpyHostToDevice) != cudaSuccess) {
+        cudaFree(d);
+        return -1;
+    }
+
+- name: gpu-launch
+  alias: ["gpu launch", "cuda launch", "gpu dispatch", "cuda dispatch"]
+  syntax: |-
+    // The host sees the C ABI exported by scale.cu.
+    extern int scale(float *, unsigned);
+    if (scale((float *)d, n) || cudaDeviceSynchronize() != cudaSuccess) {
+        cudaFree(d);
+        return -1;
+    }
+    // The launch is asynchronous. Synchronize before timing completion.
+
+- name: gpu-read
+  alias: ["gpu read", "cuda read", "gpu download", "cuda download", "gpu sync", "cuda sync"]
+  syntax: |-
+    cudaError_t rc = cudaMemcpy(x, d, sizeof x, cudaMemcpyDeviceToHost);
+    cudaError_t released = cudaFree(d);
+    if (rc != cudaSuccess || released != cudaSuccess) return -1;
+    printf("%.0f %.0f %.0f %.0f\n", x[0], x[1], x[2], x[3]);
+    // Expected 2 4 6 8.
+
+- name: builtin
+  alias: ["builtins", "built-in", "built-ins"]
+  include: ["builtin-types", "builtin-make", "builtin-seq", "builtin-math", "builtin-flow", "builtin-debug"]
+
+- name: builtin-types
+  alias: ["builtin types", "builtin type"]
+  syntax: |-
+    // C11. stdint.h, stdbool.h, stddef.h
+    bool ok = true;
+    size_t len = 4;
+    int32_t delta = -10;
+    uint64_t total = 0;
+    double rate = 0.25;
+    const char *name = "api";
+    void *p = NULL;
+    // Check sizeof(long) on your target ABI.
+
+- name: builtin-make
+  alias: ["builtin make", "builtin new", "builtin alloc"]
+  syntax: |-
+    // stdlib.h. Zeroed allocation, ownership stays with caller.
+    size_t n = 8;
+    int *xs = calloc(n, sizeof *xs);
+    if (!xs) return -1;
+    xs[0] = 42;
+    free(xs);
+    // malloc returns uninitialized storage. See resize for realloc.
+
+- name: builtin-seq
+  alias: ["builtin seq", "builtin copy", "builtin clear"]
+  syntax: |-
+    // string.h. memcpy requires nonoverlapping regions.
+    int xs[3] = {1, 2, 3}, ys[3];
+    memcpy(ys, xs, sizeof xs);
+    memmove(xs + 1, xs, 2 * sizeof *xs);
+    memset(ys, 0, sizeof ys);
+    // All lengths are in bytes.
+
+- name: builtin-math
+  alias: ["builtin math", "builtin min", "builtin max"]
+  syntax: |-
+    // math.h. Link -lm when required.
+    double x = 20.0;
+    double bounded = fmin(9.0, fmax(1.0, x));
+    double magnitude = fabs(-x);
+    double root = sqrt(x);
+    // For integers prefer typed functions over side-effecting macros.
+
+- name: builtin-flow
+  alias: ["builtin flow", "builtin error"]
+  syntax: |-
+    // errno.h + stdio.h. Check return values before reading errno.
+    FILE *f = fopen("input.txt", "r");
+    if (!f) { perror("open"); return -1; }
+    int ch = fgetc(f);
+    if (ch == EOF && ferror(f)) {
+        fclose(f);
+        return -1;
+    }
+    return fclose(f);
+
+- name: builtin-debug
+  alias: ["builtin debug", "builtin print"]
+  syntax: |-
+    // C11 macros + stdio.h and assert.h.
+    _Static_assert(sizeof(int) >= 2, "int too small");
+    assert(ptr != NULL);
+    fprintf(stderr, "%s:%d %s\n", __FILE__, __LINE__, __func__);
+    // NDEBUG removes assert expressions. Keep side effects outside.
+
+- name: ffi
+  alias: ["abi", "extern", "foreign"]
+  syntax: |-
+    // Export from a C translation unit. Use extern "C" in C++.
+    #include <stdint.h>
+    uint32_t twice(uint32_t x) { return x * 2u; }
+    // Compile with cc -c twice.c -o twice.o
+    // Link the object into the caller. Use fixed-width ABI types.
+
+- name: tcp-keepalive
+  alias: ["tcp keepalive", "keepalive"]
+  syntax: |-
+    // Linux. sys/socket.h, netinet/in.h, netinet/tcp.h
+    int yes = 1, idle = 30, interval = 10, count = 3;
+    if (setsockopt(fd, SOL_SOCKET, SO_KEEPALIVE, &yes, sizeof yes) ||
+        setsockopt(fd, IPPROTO_TCP, TCP_KEEPIDLE, &idle, sizeof idle) ||
+        setsockopt(fd, IPPROTO_TCP, TCP_KEEPINTVL, &interval, sizeof interval) ||
+        setsockopt(fd, IPPROTO_TCP, TCP_KEEPCNT, &count, sizeof count))
+        return -1;
+
+- name: net-tls
+  alias: ["net tls", "tls"]
+  syntax: |-
+    // libcurl HTTPS. h is an initialized handle, caller owns it.
+    curl_easy_setopt(h, CURLOPT_URL, "https://example.com/");
+    curl_easy_setopt(h, CURLOPT_SSL_VERIFYPEER, 1L);
+    curl_easy_setopt(h, CURLOPT_SSL_VERIFYHOST, 2L);
+    curl_easy_setopt(h, CURLOPT_TIMEOUT_MS, 5000L);
+    if (curl_easy_perform(h) != CURLE_OK) return -1;
+    // Use CURLOPT_CAINFO for a private CA bundle.
+
+- name: kernel-fd
+  alias: ["kernel fd", "fd", "sys fd", "socket fd"]
+  syntax: |-
+    // Linux fcntl.h. Duplicate an fd with close-on-exec set.
+    int copy = fcntl(fd, F_DUPFD_CLOEXEC, 0);
+    if (copy < 0) return -1;
+    // Open file status flags and offsets remain shared.
+    close(copy);
+
+- name: kernel-module
+  alias: ["kernel module", "kmod", "sys module"]
+  syntax: |-
+    // Linux kernel tree + Kbuild. No libc.
+    #include <linux/module.h>
+    static int __init meter_start(void) {
+        pr_info("meter ready\n");
+        return 0;
+    }
+    static void __exit meter_stop(void) {
+        pr_info("meter stopped\n");
+    }
+    module_init(meter_start);
+    module_exit(meter_stop);
+    MODULE_LICENSE("GPL");

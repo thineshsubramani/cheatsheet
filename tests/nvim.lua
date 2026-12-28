@@ -9,6 +9,25 @@ local ok, err = pcall(function()
     for _,c in ipairs(rows) do table.insert(out,c.name) end
     assert(table.concat(out," ")==want,q.." got "..table.concat(out," "))
   end
+  for _,lang in ipairs({"go","rust","c"}) do
+    for query,want in pairs({
+      ["2d"]="2d-fixed 2d-dynamic 2d-flat", ["slc 2d"]="2d-dynamic",
+      ["arr 2d"]="2d-fixed", ["matrix neighbors"]="2d-neighbors",
+      ["net"]="net-dns net-addr net-cidr", ["socket"]="socket-tcp socket-udp socket-unix",
+      ["tcp"]="socket-tcp tcp-listen tcp-timeout", ["tcp connect"]="socket-tcp",
+      ["tcp frame"]="tcp-frame", ["udp recv"]="udp-recv",
+      ["http"]="http-get http-post http-timeout", ["websocket read"]="ws-read",
+      ["cuda launch"]="gpu-launch", ["kernel epoll"]="kernel-epoll",
+      ["mem mmap"]="mem-mmap", ["builtin seq"]="builtin-seq",
+    }) do check(lang.." "..query,want) end
+    local _,_,menu = sheet.lookup(lang.." socket",1,1,35)
+    assert(menu[1].label=="tcp" and menu[2].label=="udp" and menu[3].label=="unix")
+    local _,_,ops = sheet.lookup(lang.." tcp fr",1,1,35)
+    assert(ops[1].text == lang.." tcp frame ")
+  end
+  check("cmp go rust tcp frame","go / tcp-frame rust / tcp-frame")
+  check("cmp c rust cuda launch","c / gpu-launch rust / gpu-launch")
+  check("rust wgpu","wgpu-buffer wgpu-shader wgpu-dispatch")
   check("linux journ","journalctl")
   check("linux journalctl xe","journalctl-xe")
   for query, expected in pairs({

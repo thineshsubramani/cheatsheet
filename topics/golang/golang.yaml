@@ -478,20 +478,6 @@
     fmt.Println("Greeting:", resp.Message)    // Print reply
   description: Proto + Go client for gRPC call
 
-- name: network
-  alias:
-  - net
-  - socket
-  syntax: |
-    ln, _ := net.Listen("tcp", ":8080")         // listen on port 8080
-    conn, _ := ln.Accept()                      // accept incoming connection
-    defer conn.Close()
-    buf := make([]byte, 512)                    // buffer to read client data
-    n, _ := conn.Read(buf)                      // read from connection
-    fmt.Println(string(buf[:n]))                // print received data
-    conn.Write([]byte("pong"))                  // send response to client
-  description: Basic TCP server accept and respond
-
 - name: go_command
   alias:
   - gocmd
@@ -569,13 +555,6 @@
     Format: t.Format("2006-01-02")
     Diff: t2.Sub(t1)
   description: Time
-
-- name: http
-  alias: []
-  syntax: |
-    Get: http.Get(url)
-    Server: http.ListenAndServe(":8080", nil)
-  description: HTTP
 
 - name: context
   alias:
@@ -781,17 +760,6 @@
     dec.DisallowUnknownFields()
     if err := dec.Decode(&input); err != nil { return err }
 
-- name: http-get
-  alias:
-  - http get
-  syntax: |
-    req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
-    if err != nil { return err }
-    resp, err := client.Do(req)
-    if err != nil { return err }
-    defer resp.Body.Close()
-    if resp.StatusCode >= 400 { return fmt.Errorf("HTTP %d", resp.StatusCode) }
-
 - name: test-bench
   alias:
   - test bench
@@ -812,16 +780,6 @@
     go test -bench=. -cpuprofile cpu.out -memprofile mem.out
     go tool pprof -top cpu.out
     go tool pprof -alloc_space -top mem.out
-
-- name: socket-tcp
-  alias:
-  - socket tcp
-  syntax: |
-    d := net.Dialer{Timeout: 2 * time.Second}
-    conn, err := d.DialContext(ctx, "tcp", addr)
-    if err != nil { return err }
-    defer conn.Close()
-    if err := conn.SetDeadline(time.Now().Add(3*time.Second)); err != nil { return err }
 
 - name: buffer
   alias: []
@@ -949,15 +907,6 @@
         }
       }
     }
-- name: http-timeout
-  alias:
-  - http timeout
-  syntax: |-
-    client := &http.Client{Timeout: 5*time.Second}
-    resp, err := client.Get(url)
-    if err != nil { return err }
-    defer resp.Body.Close()
-
 - name: method
   syntax: |-
     type Host struct{ Name string }
@@ -970,3 +919,740 @@
         Running
     )
     // Typed constants. Other integer values are still possible.
+
+- name: 2d
+  alias: ["matrix", "grid", "2d-array", "array2d", "arr2d", "2d array", "2darr", "2d-slice", "matrix2d"]
+  include: ["2d-fixed", "2d-dynamic", "2d-flat", "2d-iter", "2d-neighbors", "2d-transpose"]
+
+- name: 2d-fixed
+  alias: ["2d fixed", "arr 2d", "array 2d", "2d arr", "matrix fixed", "grid fixed", "fixed 2d"]
+  syntax: |-
+    // Fixed shape, contiguous rows.
+    a := [2][3]int{{1, 2, 3}, {4, 5, 6}}
+    a[1][2] = 9
+    rows, cols := len(a), len(a[0])
+
+- name: 2d-dynamic
+  alias: ["2d dynamic", "slc 2d", "slice 2d", "2d slc", "2d vec", "vec 2d", "2d make", "2d init", "matrix dynamic", "grid new", "2dslice", "2d slice", "2d vector", "2d alloc", "matrix new"]
+  syntax: |-
+    // Separate rows can have different lengths.
+    rows, cols := 3, 4
+    grid := make([][]int, rows)
+    for r := range grid {
+        grid[r] = make([]int, cols)
+    }
+    grid[1][2] = 7
+
+- name: 2d-flat
+  alias: ["2d flat", "2d index", "matrix flat", "grid flat"]
+  syntax: |-
+    // One backing array, O(1) access. Validate external sizes.
+    rows, cols := 3, 4
+    data := make([]int, rows*cols)
+    r, c := 1, 2
+    data[r*cols+c] = 7
+    i := r * cols
+    row := data[i:i+cols:i+cols] // cap stops append spilling
+
+- name: 2d-iter
+  alias: ["2d iter", "2d for", "2d loop", "grid iter", "matrix iter"]
+  syntax: |-
+    // Visit each cell once. Use indexes for mutation.
+    for r, row := range grid {
+        for c, v := range row {
+            fmt.Println(r, c, v)
+            row[c] = 0
+        }
+    }
+
+- name: 2d-neighbors
+  alias: ["2d neighbors", "2d dirs", "2d bfs", "grid neighbors", "matrix neighbors"]
+  syntax: |-
+    // Four directions. Bounds work on ragged rows.
+    for _, d := range [][2]int{{-1,0},{1,0},{0,-1},{0,1}} {
+        nr, nc := r+d[0], c+d[1]
+        if nr < 0 || nr >= len(grid) { continue }
+        if nc < 0 || nc >= len(grid[nr]) { continue }
+        visit(nr, nc)
+    }
+
+- name: 2d-transpose
+  alias: ["2d transpose", "transpose", "matrix transpose", "grid transpose"]
+  syntax: |-
+    // Rectangular [][]int. O(rows * cols) time and output.
+    func transpose(a [][]int) [][]int {
+        if len(a) == 0 { return nil }
+        b := make([][]int, len(a[0]))
+        for c := range b {
+            b[c] = make([]int, len(a))
+            for r := range a { b[c][r] = a[r][c] }
+        }
+        return b
+    }
+
+- name: net
+  alias: ["network", "networking"]
+  include: ["net-dns", "net-addr", "net-cidr", "net-tls"]
+
+- name: net-dns
+  alias: ["net dns", "dns", "net resolve", "network dns"]
+  syntax: |-
+    // net. Context bounds DNS lookup.
+    ctx, cancel := context.WithTimeout(ctx, 2*time.Second)
+    defer cancel()
+    ips, err := net.DefaultResolver.LookupIPAddr(ctx, "localhost")
+    if err != nil { return err }
+    for _, ip := range ips { fmt.Println(ip.IP) }
+
+- name: net-addr
+  alias: ["net addr", "ip", "addr", "net ip", "net parse", "network addr"]
+  syntax: |-
+    // net/netip. IPv6 endpoints need brackets.
+    ap, err := netip.ParseAddrPort("[::1]:8080")
+    if err != nil { return err }
+    fmt.Println(ap.Addr(), ap.Port())
+    endpoint := net.JoinHostPort("::1", "8080")
+
+- name: net-cidr
+  alias: ["net cidr", "cidr", "network cidr"]
+  syntax: |-
+    // net/netip. Match an IP against a private subnet.
+    p, err := netip.ParsePrefix("10.20.0.0/16")
+    if err != nil { return err }
+    ip, err := netip.ParseAddr("10.20.8.7")
+    if err != nil { return err }
+    fmt.Println(p.Contains(ip))
+
+- name: socket
+  alias: ["sockets", "sock", "net socket"]
+  include: ["socket-tcp", "socket-udp", "socket-unix", "socket-pair"]
+
+- name: tcp
+  alias: ["net tcp"]
+  include: ["socket-tcp", "tcp-listen", "tcp-timeout", "tcp-read", "tcp-write", "tcp-frame", "tcp-nodelay", "tcp-close", "tcp-keepalive"]
+
+- name: socket-tcp
+  alias: ["socket tcp", "sockets tcp", "tcp connect", "tcp dial", "tcp client", "socket connect", "net dial"]
+  syntax: |-
+    // net + context. Bound the dial and later I/O separately.
+    d := net.Dialer{Timeout: 2 * time.Second}
+    conn, err := d.DialContext(ctx, "tcp", "127.0.0.1:8080")
+    if err != nil { return err }
+    defer conn.Close()
+    if err := conn.SetDeadline(time.Now().Add(3*time.Second)); err != nil { return err }
+
+- name: socket-udp
+  alias: ["socket udp", "sockets udp", "udp send", "udp client", "udp write"]
+  syntax: |-
+    peer := &net.UDPAddr{IP: net.IPv4(127,0,0,1), Port: 9000}
+    sock, err := net.DialUDP("udp4", nil, peer)
+    if err != nil { return err }
+    defer sock.Close()
+    if _, err := sock.Write([]byte("ping")); err != nil { return err }
+    // One Write is one datagram. Delivery is not guaranteed.
+
+- name: socket-unix
+  alias: ["socket unix", "unix", "uds", "net unix", "unix socket"]
+  syntax: |-
+    // Local stream, no IP routing.
+    conn, err := net.DialTimeout("unix", "/tmp/app.sock", time.Second)
+    if err != nil { return err }
+    defer conn.Close()
+
+- name: socket-pair
+  alias: ["socket pair", "socketpair", "unix pair"]
+  syntax: |-
+    // In-memory duplex stream, no kernel fd. Writes block until read.
+    a, b := net.Pipe()
+    defer b.Close()
+    go func() { defer a.Close(); _, _ = a.Write([]byte("ok")) }()
+    var msg [2]byte
+    _, err := io.ReadFull(b, msg[:])
+    if err != nil { return err }
+
+- name: tcp-listen
+  alias: ["tcp listen", "tcp server", "tcp accept", "socket listen", "socket server", "net listen"]
+  syntax: |-
+    // Accept one client. Bound concurrency in a server loop.
+    ln, err := net.Listen("tcp", "127.0.0.1:8080")
+    if err != nil { return err }
+    defer ln.Close()
+    conn, err := ln.Accept()
+    if err != nil { return err }
+    defer conn.Close()
+
+- name: tcp-timeout
+  alias: ["tcp timeout", "tcp deadline", "socket timeout"]
+  syntax: |-
+    // Absolute read + write deadline. Refresh for each request.
+    until := time.Now().Add(3 * time.Second)
+    if err := conn.SetDeadline(until); err != nil { return err }
+    // conn.SetDeadline(time.Time{}) clears it for reuse.
+
+- name: tcp-read
+  alias: ["tcp read", "tcp recv", "socket read"]
+  syntax: |-
+    // Read exactly 4 bytes or report EOF/truncation.
+    var header [4]byte
+    if _, err := io.ReadFull(conn, header[:]); err != nil {
+        return err
+    }
+    n := binary.BigEndian.Uint32(header[:])
+
+- name: tcp-write
+  alias: ["tcp write", "tcp send", "socket write"]
+  syntax: |-
+    // net.Conn implements io.Writer. A short write returns an error.
+    n, err := conn.Write(payload)
+    if err != nil { return fmt.Errorf("sent %d bytes: %w", n, err) }
+    // Avoid blindly resending the already-written prefix.
+
+- name: tcp-frame
+  alias: ["tcp frame", "frame", "framing", "socket frame", "tcp framing"]
+  syntax: |-
+    // TCP has no message boundaries. Cap length before allocation.
+    var size uint32
+    if err := binary.Read(conn, binary.BigEndian, &size); err != nil {
+        return err
+    }
+    if size > 65536 { return errors.New("frame too large") }
+    body := make([]byte, size)
+    _, err := io.ReadFull(conn, body)
+    if err != nil { return err }
+
+- name: tcp-nodelay
+  alias: ["tcp nodelay", "nodelay", "socket nodelay"]
+  syntax: |-
+    // Go TCP defaults to NoDelay. Small writes may cost more packets.
+    tc, ok := conn.(*net.TCPConn)
+    if !ok { return errors.New("expected TCP") }
+    if err := tc.SetNoDelay(true); err != nil { return err }
+
+- name: tcp-close
+  alias: ["tcp close", "tcp shutdown", "socket close"]
+  syntax: |-
+    // Half-close writes. Keep reading the reply before Close.
+    tc, ok := conn.(*net.TCPConn)
+    if !ok { return errors.New("expected TCP") }
+    if err := tc.CloseWrite(); err != nil { return err }
+
+- name: udp
+  alias: ["net udp"]
+  include: ["socket-udp", "udp-recv", "udp-timeout"]
+
+- name: udp-recv
+  alias: ["udp recv", "udp read", "udp server", "udp listen"]
+  syntax: |-
+    sock, err := net.ListenUDP("udp4", &net.UDPAddr{
+        IP: net.IPv4(127,0,0,1), Port: 9000,
+    })
+    if err != nil { return err }
+    defer sock.Close()
+    buf := make([]byte, 65535)
+    n, peer, err := sock.ReadFromUDP(buf)
+    if err != nil { return err }
+    fmt.Println(peer, buf[:n]) // zero length is valid
+
+- name: udp-timeout
+  alias: ["udp timeout", "udp deadline"]
+  syntax: |-
+    // Set before ReadFromUDP. Refresh for each attempt.
+    if err := sock.SetReadDeadline(time.Now().Add(time.Second)); err != nil {
+        return err
+    }
+    // errors.Is(err, os.ErrDeadlineExceeded) identifies expiry.
+
+- name: http
+  alias: ["https", "net http"]
+  include: ["http-get", "http-post", "http-timeout", "http-server", "http-handler", "http-body"]
+
+- name: http-get
+  alias: ["http get", "http client", "https get"]
+  syntax: |-
+    // net/http. Reuse client and set a timeout. See http body.
+    req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
+    if err != nil { return err }
+    resp, err := client.Do(req)
+    if err != nil { return err }
+    defer resp.Body.Close()
+    if resp.StatusCode >= 400 { return fmt.Errorf("HTTP %d", resp.StatusCode) }
+
+- name: http-post
+  alias: ["http post", "http json", "https post"]
+  syntax: |-
+    // Reuse client. Set the request body and content type.
+    req, err := http.NewRequestWithContext(ctx, "POST", url,
+        strings.NewReader(`{"ok":true}`))
+    if err != nil { return err }
+    req.Header.Set("Content-Type", "application/json")
+    resp, err := client.Do(req)
+    if err != nil { return err }
+    defer resp.Body.Close()
+    if resp.StatusCode >= 400 { return fmt.Errorf("HTTP %d", resp.StatusCode) }
+
+- name: http-timeout
+  alias: ["http timeout", "http deadline"]
+  syntax: |-
+    // Timeout covers connection, redirects and body reads.
+    client := &http.Client{Timeout: 5*time.Second}
+    ctx, cancel := context.WithTimeout(ctx, 2*time.Second)
+    defer cancel()
+    // Pass ctx to NewRequestWithContext. Earlier limit wins.
+
+- name: http-server
+  alias: ["http server", "http listen", "net server"]
+  syntax: |-
+    // Go 1.22+ net/http. Handler below.
+    mux := http.NewServeMux()
+    mux.HandleFunc("GET /health", health)
+    srv := &http.Server{
+        Addr: "127.0.0.1:8080", Handler: mux,
+        ReadHeaderTimeout: 3*time.Second, WriteTimeout: 5*time.Second,
+    }
+    if err := srv.ListenAndServe(); !errors.Is(err, http.ErrServerClosed) {
+        return err
+    }
+
+- name: http-handler
+  alias: ["http handler", "http route"]
+  syntax: |-
+    func health(w http.ResponseWriter, r *http.Request) {
+        w.Header().Set("Content-Type", "text/plain")
+        w.WriteHeader(http.StatusOK)
+        _, _ = io.WriteString(w, "ok\n")
+    }
+
+- name: http-body
+  alias: ["http body", "http read", "http limit"]
+  syntax: |-
+    // Cap decoded bytes even when Content-Length is missing.
+    const maxBody = 1 << 20
+    body, err := io.ReadAll(io.LimitReader(resp.Body, maxBody+1))
+    if err != nil { return err }
+    if len(body) > maxBody { return errors.New("oversized body") }
+
+- name: ws
+  alias: ["websocket", "websockets", "web-socket", "wss", "net ws", "socket ws", "net websocket"]
+  include: ["ws-connect", "ws-send", "ws-read", "ws-close", "ws-server"]
+
+- name: ws-connect
+  alias: ["ws connect", "ws dial", "ws client", "websocket connect", "websockets connect", "websocket client"]
+  syntax: |-
+    // go get github.com/coder/websocket
+    // ctx has a handshake deadline. Use wss:// outside local tests.
+    ws, _, err := websocket.Dial(ctx, "ws://127.0.0.1:9001", nil)
+    if err != nil { return err }
+    defer ws.CloseNow() // fallback on error
+    ws.SetReadLimit(65536)
+
+- name: ws-send
+  alias: ["ws send", "ws write", "websocket send", "websocket write", "websockets send"]
+  syntax: |-
+    // coder/websocket. Give writes an independent deadline.
+    wctx, cancel := context.WithTimeout(ctx, time.Second)
+    defer cancel()
+    if err := ws.Write(wctx, websocket.MessageText, []byte("hello")); err != nil {
+        return err
+    }
+
+- name: ws-read
+  alias: ["ws read", "ws recv", "ws receive", "websocket read", "websocket recv", "websockets read"]
+  syntax: |-
+    // coder/websocket. Keep reading to handle control frames.
+    kind, payload, err := ws.Read(ctx)
+    if err != nil { return err }
+    if kind == websocket.MessageText {
+        fmt.Println(string(payload))
+    }
+
+- name: ws-close
+  alias: ["ws close", "websocket close", "websockets close"]
+  syntax: |-
+    // coder/websocket. Send a normal close and wait for the peer.
+    if err := ws.Close(websocket.StatusNormalClosure, "done"); err != nil {
+        return err
+    }
+
+- name: binary
+  alias: ["wire", "endian", "byteorder"]
+  include: ["binary-encode", "binary-decode", "binary-bits"]
+
+- name: binary-encode
+  alias: ["binary encode", "binary write", "wire encode", "endian encode"]
+  syntax: |-
+    // encoding/binary. uint32 length in network order.
+    var hdr [4]byte
+    if len(payload) > 65536 { return errors.New("oversized frame") }
+    binary.BigEndian.PutUint32(hdr[:], uint32(len(payload)))
+    packet := append(hdr[:], payload...)
+
+- name: binary-decode
+  alias: ["binary decode", "binary read", "wire decode", "endian decode"]
+  syntax: |-
+    if len(buf) < 4 { return io.ErrUnexpectedEOF }
+    n := binary.BigEndian.Uint32(buf[:4])
+    fmt.Println(n)
+
+- name: binary-bits
+  alias: ["binary bits", "binary flags", "flags"]
+  syntax: |-
+    var flags uint32
+    flags |= 1 << 2
+    flags &^= 1 << 1
+    enabled := flags&(1<<2) != 0
+    count := bits.OnesCount32(flags) // math/bits
+
+- name: mem
+  alias: ["memory"]
+  include: ["mem-alloc", "mem-layout", "mem-atomic", "mem-mmap"]
+
+- name: mem-alloc
+  alias: ["mem alloc", "alloc", "memory alloc"]
+  syntax: |-
+    // Go zero-initializes. new returns a pointer, make builds a slice.
+    p := new(int)
+    *p = 7
+    data := make([]byte, 0, 4096)
+    data = append(data, 'A')
+    // Returning a pointer is safe. Escape analysis chooses storage.
+
+- name: mem-layout
+  alias: ["mem layout", "alignment", "layout", "sizeof", "align", "mem align", "memory layout"]
+  syntax: |-
+    // unsafe compile-time layout queries. Padding depends on target.
+    type Record struct { Tag byte; ID uint32 }
+    var r Record
+    fmt.Println(unsafe.Sizeof(r), unsafe.Alignof(r))
+    fmt.Println(unsafe.Offsetof(r.ID))
+    // A slice's size counts its header only.
+
+- name: mem-atomic
+  alias: ["mem atomic", "atomic", "atomics", "mem counter", "atomic add"]
+  syntax: |-
+    // sync/atomic. Don't copy a counter after first use.
+    var hits atomic.Uint64
+    hits.Add(1)
+    n := hits.Load()
+    won := hits.CompareAndSwap(n, n+1)
+    // Go atomic operations are sequentially consistent.
+
+- name: mem-mmap
+  alias: ["mem mmap", "mmap", "kernel mmap", "sys mmap", "memory mmap"]
+  syntax: |-
+    // Linux. go get golang.org/x/sys/unix
+    page, err := unix.Mmap(-1, 0, unix.Getpagesize(),
+        unix.PROT_READ|unix.PROT_WRITE, unix.MAP_PRIVATE|unix.MAP_ANON)
+    if err != nil { return err }
+    defer unix.Munmap(page)
+    page[0] = 42
+    // Never keep slices into an unmapped region.
+
+- name: kernel
+  alias: ["sys", "linux", "os", "lowlevel", "low-level"]
+  include: ["kernel-syscall", "kernel-epoll", "mem-mmap", "kernel-ebpf", "kernel-proc", "kernel-fd"]
+
+- name: kernel-syscall
+  alias: ["kernel syscall", "syscall", "syscalls", "sys syscall", "kernel clock", "sys clock"]
+  syntax: |-
+    // Linux. golang.org/x/sys/unix wraps OS calls.
+    // Monotonic time can use vDSO without a kernel transition.
+    var ts unix.Timespec
+    if err := unix.ClockGettime(unix.CLOCK_MONOTONIC, &ts); err != nil {
+        return err
+    }
+    fmt.Println(ts.Nano())
+
+- name: kernel-epoll
+  alias: ["kernel epoll", "epoll", "poller", "sys epoll", "net epoll", "socket epoll", "tcp epoll"]
+  syntax: |-
+    // Linux golang.org/x/sys/unix. Own a separate nonblocking fd.
+    // Ordinary net.Conn already uses the runtime poller.
+    ep, err := unix.EpollCreate1(unix.EPOLL_CLOEXEC)
+    if err != nil { return err }
+    defer unix.Close(ep)
+    ev := unix.EpollEvent{Events: unix.EPOLLIN, Fd: int32(fd)}
+    if err := unix.EpollCtl(ep, unix.EPOLL_CTL_ADD, fd, &ev); err != nil { return err }
+    events := make([]unix.EpollEvent, 64)
+    n, err := unix.EpollWait(ep, events, 1000)
+    if err != nil { return err }
+    for _, e := range events[:n] { fmt.Println(e.Fd, e.Events) }
+
+- name: kernel-ebpf
+  alias: ["kernel ebpf", "ebpf", "bpf", "sys ebpf", "kernel bpf"]
+  syntax: |-
+    // Linux. go get github.com/cilium/ebpf
+    // Inspect an existing pinned map. Needs bpffs access.
+    m, err := ebpf.LoadPinnedMap("/sys/fs/bpf/hits", nil)
+    if err != nil { return err }
+    defer m.Close()
+    info, err := m.Info()
+    if err != nil { return err }
+    fmt.Println(info.Type, info.KeySize, info.ValueSize)
+
+- name: kernel-proc
+  alias: ["kernel proc", "proc", "procfs", "sys proc"]
+  syntax: |-
+    // Linux procfs. VmRSS is a rough resident memory snapshot.
+    data, err := os.ReadFile("/proc/self/status")
+    if err != nil { return err }
+    for _, line := range strings.Split(string(data), "\n") {
+        if strings.HasPrefix(line, "VmRSS:") { fmt.Println(line) }
+    }
+
+- name: gpu
+  alias: ["cuda", "nvidia"]
+  include: ["gpu-build", "gpu-kernel", "gpu-alloc", "gpu-launch", "gpu-read"]
+
+- name: gpu-build
+  alias: ["gpu build", "cuda build", "gpu setup", "cuda setup"]
+  syntax: |-
+    // CUDA via cgo on Linux, not native Go. Compile the .cu
+    // in c gpu kernel into libscale.so as shown by c gpu build.
+    // Put this preamble immediately before import "C".
+
+    /*
+    #cgo CFLAGS: -I/usr/local/cuda/include
+    #cgo LDFLAGS: -L${SRCDIR} -lscale -L/usr/local/cuda/lib64 -lcudart
+    #include <cuda_runtime_api.h>
+    int scale(float *d, unsigned n);
+    */
+    import "C"
+    // Also import runtime, unsafe and fmt. Use a trusted library path.
+
+- name: gpu-kernel
+  alias: ["gpu kernel", "cuda kernel", "gpu thread", "cuda thread"]
+  syntax: |-
+    // Go calls the CUDA C++ kernel through an extern C wrapper.
+    // The C symbol is scale(float *device, unsigned n).
+    // See c gpu kernel for the complete scale.cu source.
+    // Go goroutines run on CPUs. No Go pointer is retained by C.
+    func scaleDevice(d unsafe.Pointer, n uint32) error {
+        if rc := C.scale((*C.float)(d), C.uint(n)); rc != 0 {
+            return fmt.Errorf("CUDA launch: %d", rc)
+        }
+        return nil
+    }
+
+- name: gpu-alloc
+  alias: ["gpu alloc", "cuda alloc", "gpu buffer", "cuda buffer", "gpu upload", "cuda upload"]
+  syntax: |-
+    // Keep CUDA calls on one OS thread. Synchronous copy.
+    runtime.LockOSThread()
+    defer runtime.UnlockOSThread()
+    x := []float32{1, 2, 3, 4}
+    bytes := C.size_t(len(x)) * C.size_t(unsafe.Sizeof(x[0]))
+    var d unsafe.Pointer
+    if rc := C.cudaMalloc(&d, bytes); rc != 0 { return fmt.Errorf("alloc: %d", rc) }
+    defer C.cudaFree(d)
+    if rc := C.cudaMemcpy(d, unsafe.Pointer(&x[0]), bytes,
+        C.cudaMemcpyHostToDevice); rc != 0 { return fmt.Errorf("upload: %d", rc) }
+
+- name: gpu-launch
+  alias: ["gpu launch", "cuda launch", "gpu dispatch", "cuda dispatch"]
+  syntax: |-
+    // Use d from gpu alloc and scaleDevice from gpu kernel.
+    if err := scaleDevice(d, uint32(len(x))); err != nil { return err }
+    // Catch asynchronous execution failures at a sync point.
+    if rc := C.cudaDeviceSynchronize(); rc != 0 {
+        return fmt.Errorf("execute: %d", rc)
+    }
+
+- name: gpu-read
+  alias: ["gpu read", "cuda read", "gpu download", "cuda download", "gpu sync", "cuda sync"]
+  syntax: |-
+    // Download using the byte count from gpu alloc.
+    if rc := C.cudaMemcpy(unsafe.Pointer(&x[0]), d, bytes,
+        C.cudaMemcpyDeviceToHost); rc != 0 { return fmt.Errorf("copy: %d", rc) }
+    fmt.Println(x) // [2 4 6 8]
+    // Deferred cudaFree runs before UnlockOSThread.
+
+- name: builtin
+  alias: ["builtins", "built-in", "built-ins"]
+  include: ["builtin-types", "builtin-make", "builtin-seq", "builtin-math", "builtin-flow", "builtin-debug"]
+
+- name: builtin-types
+  alias: ["builtin types", "builtin type"]
+  syntax: |-
+    // Go predeclared types and values. any aliases interface{}.
+    var ok bool = true // false
+    var s string
+    var i int // int8 int16 int32 int64
+    var u uint // uint8 uint16 uint32 uint64 uintptr
+    var b byte // uint8
+    var r rune // int32
+    var f float64 // float32
+    var z complex128 // complex64
+    var v any = nil
+    var err error
+    // comparable is a type constraint. iota enumerates consts.
+
+- name: builtin-make
+  alias: ["builtin make", "builtin new", "builtin alloc"]
+  syntax: |-
+    // new creates zeroed storage. make initializes these 3 types.
+    p := new(int)
+    xs := make([]int, 0, 8)
+    m := make(map[string]int, 8)
+    ch := make(chan int, 2)
+    fmt.Println(*p, len(xs), cap(xs), len(m), cap(ch))
+
+- name: builtin-seq
+  alias: ["builtin seq", "builtin copy", "builtin clear"]
+  syntax: |-
+    // Go 1.21+. copy returns number copied. clear keeps slice length.
+    xs := append([]int{1, 2}, 3)
+    ys := make([]int, len(xs))
+    n := copy(ys, xs)
+    clear(xs)
+    m := map[string]int{"x": n}
+    delete(m, "x")
+    clear(m)
+
+- name: builtin-math
+  alias: ["builtin math", "builtin min", "builtin max"]
+  syntax: |-
+    // Go 1.21+. min/max accept ordered values.
+    lo, hi := min(4, 9, 1), max(4, 9, 1)
+    clamped := min(hi, max(lo, x))
+    z := complex(1.0, 2.0)
+    fmt.Println(clamped, real(z), imag(z))
+
+- name: builtin-flow
+  alias: ["builtin flow", "builtin error"]
+  syntax: |-
+    // Sender closes after the last send. Recover in a deferred call.
+    ch := make(chan int, 1)
+    ch <- 7
+    close(ch)
+    for n := range ch { fmt.Println(n) }
+    defer func() {
+        if v := recover(); v != nil { fmt.Println("panic:", v) }
+    }()
+    if broken { panic("invariant failed") }
+    // Return errors for routine failures.
+
+- name: builtin-debug
+  alias: ["builtin debug", "builtin print"]
+  syntax: |-
+    // Built-in diagnostics have implementation-specific formatting.
+    print("id=")
+    println(42)
+    // Prefer fmt or log/slog for application output.
+    fmt.Printf("id=%d\n", 42)
+    slog.Info("connected", "id", 42)
+
+- name: ffi
+  alias: ["abi", "extern", "foreign"]
+  syntax: |-
+    // cgo. Put the block directly above import "C".
+    /*
+    #include <stdint.h>
+    static uint32_t twice(uint32_t x) { return x * 2u; }
+    */
+    import "C"
+    func twice(x uint32) uint32 {
+        return uint32(C.twice(C.uint32_t(x)))
+    }
+    // Requires CGO_ENABLED=1 and a C compiler.
+
+- name: tcp-keepalive
+  alias: ["tcp keepalive", "keepalive"]
+  syntax: |-
+    // Go 1.23+. Probe an idle connection, not application health.
+    tc, ok := conn.(*net.TCPConn)
+    if !ok { return errors.New("expected TCP") }
+    if err := tc.SetKeepAliveConfig(net.KeepAliveConfig{
+        Enable: true, Idle: 30*time.Second,
+        Interval: 10*time.Second, Count: 3,
+    }); err != nil { return err }
+
+- name: net-tls
+  alias: ["net tls", "tls"]
+  syntax: |-
+    // crypto/tls. DialContext derives the server name from host:port.
+    d := &tls.Dialer{
+        NetDialer: &net.Dialer{Timeout: 5*time.Second},
+        Config: &tls.Config{MinVersion: tls.VersionTLS12},
+    }
+    conn, err := d.DialContext(ctx, "tcp", "example.com:443")
+    if err != nil { return err }
+    defer conn.Close()
+
+- name: kernel-fd
+  alias: ["kernel fd", "fd", "sys fd", "socket fd"]
+  syntax: |-
+    // Borrow a socket fd inside Control only. Don't close it.
+    tc, ok := conn.(*net.TCPConn)
+    if !ok { return errors.New("expected TCP") }
+    raw, err := tc.SyscallConn()
+    if err != nil { return err }
+    if err := raw.Control(func(fd uintptr) {
+        fmt.Println(fd)
+    }); err != nil { return err }
+
+- name: async
+  alias: ["runtime"]
+  include: ["async-tcp", "async-http", "async-timeout", "async-select"]
+
+- name: async-tcp
+  alias: ["async tcp", "tcp async"]
+  syntax: |-
+    // net.Conn blocks the goroutine while other work can proceed.
+    // The caller owns conn and sets a deadline before launch.
+    done := make(chan error, 1)
+    go func() {
+        _, err := conn.Write([]byte("ping\n"))
+        done <- err
+    }()
+    if err := <-done; err != nil { return err }
+
+- name: async-http
+  alias: ["async http", "http async"]
+  syntax: |-
+    // Reuse the HTTP client. The caller owns request cancellation.
+    done := make(chan error, 1)
+    go func() {
+        resp, err := client.Do(req)
+        if err == nil {
+            defer resp.Body.Close()
+            if resp.StatusCode >= 400 { err = fmt.Errorf("HTTP %d", resp.StatusCode) }
+        }
+        done <- err
+    }()
+    // Receive <-done when the status is needed.
+
+- name: async-timeout
+  alias: ["async timeout"]
+  syntax: |-
+    ctx, cancel := context.WithTimeout(parent, 2*time.Second)
+    defer cancel()
+    // Forward ctx to the operation. Cancellation is cooperative.
+    if err := work(ctx); err != nil { return err }
+
+- name: async-select
+  alias: ["async select"]
+  syntax: |-
+    select {
+    case msg, ok := <-jobs:
+        if !ok { return nil }
+        fmt.Println(msg)
+    case <-ctx.Done():
+        return ctx.Err()
+    }
+
+- name: ws-server
+  alias: ["ws server", "websocket server", "ws listen"]
+  syntax: |-
+    // github.com/coder/websocket. HTTP handler, same-origin default.
+    func echo(w http.ResponseWriter, r *http.Request) {
+        ws, err := websocket.Accept(w, r, nil)
+        if err != nil { return }
+        defer ws.CloseNow()
+        ws.SetReadLimit(65536)
+        ctx, cancel := context.WithTimeout(r.Context(), 5*time.Second)
+        defer cancel()
+        typ, data, err := ws.Read(ctx)
+        if err == nil && ws.Write(ctx, typ, data) == nil {
+            _ = ws.Close(websocket.StatusNormalClosure, "done")
+        }
+    }

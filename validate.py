@@ -92,3 +92,33 @@ for name in ("design", "pattern", "alloy", "jinja2"):
         for card in load(topics[name]):
             if "syntax" in card:
                 assert all(label in card["syntax"] for label in ("Example\n", "Watch for\n"))
+
+# Protect the two-word spelling, group order and compare keys across systems languages.
+families = {
+    "2d": "fixed dynamic flat iter neighbors transpose",
+    "net": "dns addr cidr tls",
+    "socket": "tcp udp unix pair",
+    "tcp": "connect listen timeout read write frame nodelay close keepalive",
+    "udp": "send recv timeout",
+    "http": "get post timeout server handler body",
+    "ws": "connect send read close",
+    "binary": "encode decode bits",
+    "mem": "alloc layout atomic mmap",
+    "kernel": "syscall epoll mmap ebpf proc fd",
+    "gpu": "build kernel alloc launch read",
+    "builtin": "types make seq math flow debug",
+}
+for lang in ("golang", "rust", "c"):
+    keys = index(load(topics[lang]))
+    for family, verbs in families.items():
+        members = keys[family]["include"]
+        expected = [keys[family + " " + verb]["name"] for verb in verbs.split()]
+        assert members[:len(expected)] == expected, (lang, family)
+        assert len(set(members)) == len(members), (lang, family, "duplicate card")
+    for alias, target in {"matrix": "2d", "arr 2d": "2d-fixed", "slc 2d": "2d-dynamic",
+                          "network": "net", "websocket": "ws", "cuda": "gpu"}.items():
+        assert keys[alias] is keys[target], (lang, alias)
+    for group in ("gpu", "ws"):
+        for verb in families[group].split():
+            alias = "cuda" if group == "gpu" else "websocket"
+            assert keys[f"{alias} {verb}"] is keys[f"{group} {verb}"], (lang, verb)

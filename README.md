@@ -4,6 +4,25 @@
 
 Use `sheet help`, `sheet rust help`, `sheet go for`, `sheet tf loop`, `sheet ansible loop`, or `sheet linux triage`. The coding vocabulary is **var string char arr slc map for while loop cond struct func** where applicable. Use the nearest idiom where a language lacks the exact type. Terraform has no imperative while loop. Ansible uses until for retries. Node.js shares the JavaScript core and adds runtime-specific examples.
 
+## Go, Rust and C
+
+Use the same requests in every client. Drop the leading `sheet` in Neovim or the desktop overlay. The first three cards are the default preview. Add an operation for a single result.
+
+| After `go`, `rust` or `c` | Operations |
+| --- | --- |
+| `2d` or `matrix` | fixed, dynamic, flat, iter, neighbors, transpose |
+| `net` · `socket` | dns, addr, cidr, tls · tcp, udp, unix, pair |
+| `tcp` · `udp` | connect, listen, timeout, read, write, frame, nodelay, close, keepalive · send, recv, timeout |
+| `http` · `ws` | get, post, timeout, server, handler, body · connect, send, read, close |
+| `binary` · `mem` | encode, decode, bits · alloc, layout, atomic, mmap |
+| `kernel` | syscall, epoll, mmap, ebpf, proc, fd. C and Rust also have module |
+| `gpu` or `cuda` | build, kernel, alloc, launch, read |
+| `builtin` | types, make, seq, math, flow, debug |
+
+Try `sheet go slc 2d`, `sheet rust tcp frame`, `sheet cmp go rust http get` or `sheet cmp c rust kernel epoll`. Go and Rust also have `async` and `ws server`. See `rust wgpu` for WGSL compute.
+
+Cards are fragments. Assume a surrounding function, imports and the named variables. Go networking uses the standard library plus coder/websocket for WS. Rust uses std sockets, reqwest, axum and tungstenite. C uses POSIX/Linux sockets, libcurl and libevent. The CUDA example doubles four floats. Use `c gpu kernel` for the CUDA C++ source called from C or Go via cgo. Rust uses cudarc and NVRTC. These dependencies are only needed to build the examples. The reference stays offline.
+
 ## Editing
 
 Register a topic in main.yaml and use a list of cards under topics/. Names and aliases are case insensitive. Keep shortcuts unique within a topic. Groups refer to ordinary cards in display order.

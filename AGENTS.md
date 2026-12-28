@@ -31,3 +31,9 @@ Reserve compare and cmp. Coding topics must support interface (iface), method an
 Query topics use six ordered three-card lessons. Keep PostgreSQL and MongoDB keys paired, including aliases. Use the same requests example. Prefix writes with an explicit warning and keep lesson groups read-only. For PromQL and LogQL distinguish counters, gauges, lines and extracted samples. State units and assumptions.
 
 Design cards include a decision, concrete example and failure mode. Pattern cards also show code. For tool topics with a parent, provide a landing card in that parent and test both direct and qualified lookups. Regenerate parents.json with export.py.
+
+## Systems vocabulary
+
+Go, Rust and C share the ordered groups in `families` in validate.py. Keep the same first page and two-word operation names. Preserve short keys such as `arr 2d`, `slc 2d`, `tcp frame` and `ws read`. Give a new systems language the same names wherever the operation applies. Put language-specific extras after the common operations. Check a single operation, its group and a cross-language comparison.
+
+Label standard library, OS, host ABI, third-party crate or library, and device code in the visible syntax when the distinction matters. Include cleanup and size limits for I/O. Keep CUDA C++ kernels separate from Go or Rust host bindings and identify WGSL explicitly. Mark kernel-only examples with the relevant platform or version. Never load modules or run catalog commands as part of validation.
