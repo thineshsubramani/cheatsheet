@@ -594,13 +594,16 @@ local function open(query)
     local heads,hints = {},{}
     local styled = config.cards
     local header = styled and (#cards > 0 or #choices > 0)
+    local headerRow = dock and #lines or 0
     if header then
       local path = (q:match("^%s*([^,%s]+)") or ""):upper()
       local second = q:match("^%s*%S+%s+([^,%s]+)")
       if second and #choices > 0 and choices[1].match == "" then path = path.." / "..second end
       if s.focus then path = path.."  ·  "..s.focus.."/"..s.count end
-      table.insert(lines,1,"  "..path..(note ~= "" and "   "..note or ""))
-      for _,mark in ipairs(marks) do mark[1] = mark[1]+1 end
+      table.insert(lines,headerRow+1,"  "..path..(note ~= "" and "   "..note or ""))
+      if not dock then
+        for _,mark in ipairs(marks) do mark[1] = mark[1]+1 end
+      end
     elseif note ~= "" then
       vim.list_extend(lines,vim.split(note,"\n",{plain=true}))
     end
@@ -620,7 +623,7 @@ local function open(query)
     vim.bo[s.output].modifiable = false
     colorize(s,q)
     api.nvim_buf_clear_namespace(s.output,ns,0,-1)
-    if header then api.nvim_buf_add_highlight(s.output,ns,"SheetHint",0,0,-1) end
+    if header then api.nvim_buf_add_highlight(s.output,ns,"SheetHint",headerRow,0,-1) end
     for _,mark in ipairs(marks) do
       if mark[5] then
         api.nvim_buf_set_extmark(s.output,ns,mark[1],mark[5],{
